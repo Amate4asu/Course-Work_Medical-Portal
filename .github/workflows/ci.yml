@@ -15,19 +15,29 @@ jobs:
         working-directory: ./backend/med
     steps:
       - uses: actions/checkout@v4
+      
       - uses: actions/setup-java@v4
         with:
           java-version: '21'
           distribution: 'temurin'
           cache: maven
-      - name: Build & Test
+          
+      - name: Build, Lint and Test
         run: mvn -B clean verify
+        
       - name: Upload JaCoCo Report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: jacoco-report
           path: backend/med/target/site/jacoco/
+          
+      - name: Upload Backend JAR
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-artifact
+          path: backend/med/target/*.jar
 
   frontend:
     name: Frontend (React)
@@ -37,19 +47,31 @@ jobs:
         working-directory: ./frontend
     steps:
       - uses: actions/checkout@v4
+      
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+          
       - name: Install
         run: npm ci
+        
       - name: Lint
         run: npm run lint --if-present
-      - name: Test
+        
+      - name: Test & Coverage
         run: npm test -- --watchAll=false --coverage --if-present
+        
       - name: Build
-        run: npm run build
+        run: npm run build --if-present
+        
+      - name: Upload Frontend Build
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-artifact
+          path: frontend/dist/
 
   commitlint:
     name: Commitlint
