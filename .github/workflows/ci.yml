@@ -31,6 +31,13 @@ jobs:
           name: jacoco-report
           path: backend/med/target/site/jacoco/jacoco.xml
           
+      - name: Upload Checkstyle Result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkstyle-report
+          path: backend/med/target/checkstyle-result.xml
+          
       - name: Upload Maven Log
         if: always()
         uses: actions/upload-artifact@v4
@@ -74,6 +81,13 @@ jobs:
         with:
           name: eslint-report
           path: frontend/eslint-report.json
+          
+      - name: Upload Frontend Test Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-test-report
+          path: frontend/test-report.xml
 
   commitlint:
     name: Commitlint
@@ -107,68 +121,73 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            const path = require('path');
             
             let metrics = {
               feCoverage: 'N/A',
               beCoverage: 'N/A',
               feTests: 'N/A',
               beTests: 'N/A',
-              lintErrors: '0',
+              feLint: '0 errors',
+              beLint: '0 errors',
               openPRs: 0,
               closedPRs: 0
             };
 
-            // --- 1. Frontend Coverage & Tests (from coverage-summary.json) ---
+            // --- 1. Frontend Coverage & Tests ---
             try {
-              const summaryPath = './artifacts/frontend-coverage-json/coverage-summary.json';
-              const summary = JSON.parse(fs.readFileSync(summaryPath, 'utf8'));
-              metrics.feCoverage = `Lines: ${summary.total.lines.pct}% | Branches: ${summary.total.branches.pct}%`;
-              
-              // Vitest в JSON summary не пишет кол-во тестов, поэтому мы берем это из другого места (упрощенно покажем покрытие)
-              // В идеале можно настроить Vitest на вывод JUnit XML, но пока оставим N/A или захардкодим, если нужно
+              const summary = JSON.parse(fs.readFileSync('./artifacts/frontend-coverage-json/coverage-summary.json', 'utf8'));
+              metrics.feCoverage = `Lines: ${summary.total.lines.pct}%`;
             } catch (e) { console.log('No FE coverage data'); }
 
-            // --- 2. Backend Coverage (from jacoco.xml) ---
             try {
-              const jacocoPath = './artifacts/jacoco-report/jacoco.xml';
-              const xml = fs.readFileSync(jacocoPath, 'utf8');
-              // Простой regex для вытаскивания общего покрытия строк
+              const xml = fs.readFileSync('./artifacts/frontend-test-report/test-report.xml', 'utf8');
+              // Простой парсинг JUnit XML
+              const testsMatch = xml.match(/tests="(\d+)"/);
+              const failuresMatch = xml.match(/failures="(\d+)"/);
+              if (testsMatch) {
+                metrics.feTests = `${testsMatch[1]} total, ${failuresMatch ? failuresMatch[1] : 0} failed`;
+              }
+            } catch (e) { console.log('No FE tests data'); }
+
+            // --- 2. Backend Coverage ---
+            try {
+              const xml = fs.readFileSync('./artifacts/jacoco-report/jacoco.xml', 'utf8');
               const lineMatch = xml.match(/<counter type="LINE" missed="(\d+)" covered="(\d+)"\/>/g);
               if (lineMatch) {
-                const lastLine = lineMatch[lineMatch.length - 1]; // Берем общий счетчик в конце
+                const lastLine = lineMatch[lineMatch.length - 1];
                 const missed = parseInt(lastLine.match(/missed="(\d+)"/)[1]);
                 const covered = parseInt(lastLine.match(/covered="(\d+)"/)[1]);
-                const total = missed + covered;
-                const pct = total > 0 ? ((covered / total) * 100).toFixed(2) : 0;
+                const pct = ((covered / (missed + covered)) * 100).toFixed(2);
                 metrics.beCoverage = `Lines: ${pct}%`;
               }
             } catch (e) { console.log('No BE coverage data'); }
 
-            // --- 3. Backend Tests (from maven-output.log) ---
+            // --- 3. Backend Tests ---
             try {
-              const logPath = './artifacts/maven-log/maven-output.log';
-              const log = fs.readFileSync(logPath, 'utf8');
+              const log = fs.readFileSync('./artifacts/maven-log/maven-output.log', 'utf8');
               const testMatch = log.match(/Tests run: (\d+), Failures: (\d+), Errors: (\d+), Skipped: (\d+)/);
               if (testMatch) {
                 metrics.beTests = `${testMatch[1]} total, ${testMatch[2]} failed`;
               }
             } catch (e) { console.log('No BE tests data'); }
 
-            // --- 4. ESLint Errors (from eslint-report.json) ---
+            // --- 4. Frontend ESLint ---
             try {
-              const eslintPath = './artifacts/eslint-report/eslint-report.json';
-              const eslintData = JSON.parse(fs.readFileSync(eslintPath, 'utf8'));
+              const eslintData = JSON.parse(fs.readFileSync('./artifacts/eslint-report/eslint-report.json', 'utf8'));
               let errors = 0;
-              let warnings = 0;
-              eslintData.forEach(file => {
-                errors += file.errorCount;
-                warnings += file.warningCount;
-              });
-              metrics.lintErrors = `${errors} errors, ${warnings} warnings`;
-            } catch (e) { console.log('No ESLint data'); }
+              eslintData.forEach(file => { errors += file.errorCount; });
+              metrics.feLint = `${errors} errors`;
+            } catch (e) { console.log('No FE ESLint data'); }
 
-            // --- 5. Pull Requests (GitHub API) ---
+            // --- 5. Backend Checkstyle ---
+            try {
+              const checkstyleXml = fs.readFileSync('./artifacts/checkstyle-report/checkstyle-result.xml', 'utf8');
+              // Ищем количество тегов <error>
+              const errorMatches = checkstyleXml.match(/<error /g);
+              metrics.beLint = errorMatches ? `${errorMatches.length} errors` : '0 errors';
+            } catch (e) { console.log('No BE Checkstyle data'); }
+
+            // --- 6. PR Metrics ---
             const { data: prs } = await github.rest.pulls.list({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -186,8 +205,10 @@ jobs:
             |---|---|---|
             | **Покрытие кода (Frontend)** | ${metrics.feCoverage} | Vitest (v8) |
             | **Покрытие кода (Backend)** | ${metrics.beCoverage} | JaCoCo |
+            | **Тесты (Frontend)** | ${metrics.feTests} | Vitest |
             | **Тесты (Backend)** | ${metrics.beTests} | JUnit 5 |
-            | **Ошибки/Предупреждения линтера** | ${metrics.lintErrors} | ESLint |
+            | **Ошибки линтера (Frontend)** | ${metrics.feLint} | ESLint |
+            | **Ошибки линтера (Backend)** | ${metrics.beLint} | Checkstyle |
             | **Открытые PR** | ${metrics.openPRs} | GitHub API |
             | **Закрытые PR** | ${metrics.closedPRs} | GitHub API |
             `;

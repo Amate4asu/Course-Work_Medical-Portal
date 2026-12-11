@@ -78,6 +78,7 @@
 					<consoleOutput>true</consoleOutput>
 					<failsOnError>true</failsOnError>
 					<violationSeverity>warning</violationSeverity>
+					<outputFile>${project.build.directory}/checkstyle-result.xml</outputFile>
 				</configuration>
 				<executions>
 					<execution>
