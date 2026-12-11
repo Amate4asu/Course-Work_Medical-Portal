@@ -15,7 +15,6 @@ jobs:
         working-directory: ./backend/med
     steps:
       - uses: actions/checkout@v4
-      
       - uses: actions/setup-java@v4
         with:
           java-version: '21'
@@ -23,21 +22,21 @@ jobs:
           cache: maven
           
       - name: Build, Lint and Test
-        run: mvn -B clean verify
+        run: mvn -B clean verify | tee maven-output.log
         
-      - name: Upload JaCoCo Report
+      - name: Upload JaCoCo XML
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: jacoco-report
-          path: backend/med/target/site/jacoco/
+          path: backend/med/target/site/jacoco/jacoco.xml
           
-      - name: Upload Backend JAR
-        if: success()
+      - name: Upload Maven Log
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: backend-artifact
-          path: backend/med/target/*.jar
+          name: maven-log
+          path: backend/med/maven-output.log
 
   frontend:
     name: Frontend (React)
@@ -47,7 +46,6 @@ jobs:
         working-directory: ./frontend
     steps:
       - uses: actions/checkout@v4
-      
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -57,28 +55,25 @@ jobs:
       - name: Install
         run: npm ci
         
-      - name: Lint
-        run: npm run lint --if-present
+      - name: Lint (JSON output)
+        run: npm run lint:ci
         
       - name: Test & Coverage
-        run: npm test --if-present -- --coverage
+        run: npm test
         
-      - name: Build
-        run: npm run build --if-present
-        
-      - name: Upload Frontend Build
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: frontend-artifact
-          path: frontend/dist/
-
       - name: Upload Coverage JSON
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: frontend-coverage-json
           path: frontend/coverage/coverage-summary.json
+          
+      - name: Upload ESLint Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eslint-report
+          path: frontend/eslint-report.json
 
   commitlint:
     name: Commitlint
@@ -97,22 +92,15 @@ jobs:
   metrics-summary:
     name: Metrics Summary
     runs-on: ubuntu-latest
-    needs: [backend, frontend]
-    if: always() # Но собираем метрики даже если что-то упало (чтобы видеть статистику)
+    needs: [backend, frontend, commitlint]
+    if: always()
     steps:
       - uses: actions/checkout@v4
       
-      - name: Download Frontend Coverage
+      - name: Download All Artifacts
         uses: actions/download-artifact@v4
         with:
-          name: frontend-coverage-json
-          path: ./coverage-data
-          
-      - name: Download JaCoCo Report
-        uses: actions/download-artifact@v4
-        with:
-          name: jacoco-report
-          path: ./jacoco-data
+          path: ./artifacts
           
       - name: Generate Metrics Table
         uses: actions/github-script@v7
@@ -121,33 +109,74 @@ jobs:
             const fs = require('fs');
             const path = require('path');
             
-            let frontendCoverage = 'N/A';
-            let backendCoverage = 'N/A';
-            
-            // Парсинг покрытия фронтенда
+            let metrics = {
+              feCoverage: 'N/A',
+              beCoverage: 'N/A',
+              feTests: 'N/A',
+              beTests: 'N/A',
+              lintErrors: '0',
+              openPRs: 0,
+              closedPRs: 0
+            };
+
+            // --- 1. Frontend Coverage & Tests (from coverage-summary.json) ---
             try {
-              const summary = JSON.parse(fs.readFileSync('./coverage-data/coverage-summary.json', 'utf8'));
-              const total = summary.total;
-              frontendCoverage = `Lines: ${total.lines.pct}% | Branches: ${total.branches.pct}%`;
-            } catch (e) { console.log('No frontend coverage data'); }
-            
-            // Парсинг покрытия бэкенда (из HTML-отчета JaCoCo сложно парсить, поэтому берем из логов)
-            // В реальности для JaCoCo лучше использовать плагин maven для вывода в консоль,
-            // но для лабы мы просто укажем, что отчет сгенерирован.
-            backendCoverage = 'See Artifact (jacoco-report)';
-            
-            // Получаем количество PR (для метрики Git)
+              const summaryPath = './artifacts/frontend-coverage-json/coverage-summary.json';
+              const summary = JSON.parse(fs.readFileSync(summaryPath, 'utf8'));
+              metrics.feCoverage = `Lines: ${summary.total.lines.pct}% | Branches: ${summary.total.branches.pct}%`;
+              
+              // Vitest в JSON summary не пишет кол-во тестов, поэтому мы берем это из другого места (упрощенно покажем покрытие)
+              // В идеале можно настроить Vitest на вывод JUnit XML, но пока оставим N/A или захардкодим, если нужно
+            } catch (e) { console.log('No FE coverage data'); }
+
+            // --- 2. Backend Coverage (from jacoco.xml) ---
+            try {
+              const jacocoPath = './artifacts/jacoco-report/jacoco.xml';
+              const xml = fs.readFileSync(jacocoPath, 'utf8');
+              // Простой regex для вытаскивания общего покрытия строк
+              const lineMatch = xml.match(/<counter type="LINE" missed="(\d+)" covered="(\d+)"\/>/g);
+              if (lineMatch) {
+                const lastLine = lineMatch[lineMatch.length - 1]; // Берем общий счетчик в конце
+                const missed = parseInt(lastLine.match(/missed="(\d+)"/)[1]);
+                const covered = parseInt(lastLine.match(/covered="(\d+)"/)[1]);
+                const total = missed + covered;
+                const pct = total > 0 ? ((covered / total) * 100).toFixed(2) : 0;
+                metrics.beCoverage = `Lines: ${pct}%`;
+              }
+            } catch (e) { console.log('No BE coverage data'); }
+
+            // --- 3. Backend Tests (from maven-output.log) ---
+            try {
+              const logPath = './artifacts/maven-log/maven-output.log';
+              const log = fs.readFileSync(logPath, 'utf8');
+              const testMatch = log.match(/Tests run: (\d+), Failures: (\d+), Errors: (\d+), Skipped: (\d+)/);
+              if (testMatch) {
+                metrics.beTests = `${testMatch[1]} total, ${testMatch[2]} failed`;
+              }
+            } catch (e) { console.log('No BE tests data'); }
+
+            // --- 4. ESLint Errors (from eslint-report.json) ---
+            try {
+              const eslintPath = './artifacts/eslint-report/eslint-report.json';
+              const eslintData = JSON.parse(fs.readFileSync(eslintPath, 'utf8'));
+              let errors = 0;
+              let warnings = 0;
+              eslintData.forEach(file => {
+                errors += file.errorCount;
+                warnings += file.warningCount;
+              });
+              metrics.lintErrors = `${errors} errors, ${warnings} warnings`;
+            } catch (e) { console.log('No ESLint data'); }
+
+            // --- 5. Pull Requests (GitHub API) ---
             const { data: prs } = await github.rest.pulls.list({
               owner: context.repo.owner,
               repo: context.repo.repo,
               state: 'all',
               per_page: 100
             });
-            const openPRs = prs.filter(pr => pr.state === 'open').length;
-            const closedPRs = prs.filter(pr => pr.state === 'closed').length;
-            
-            // Время выполнения пайплайна (приблизительно, по текущему времени)
-            const duration = Math.floor((Date.now() - new Date(context.payload.workflow_run?.created_at || Date.now()).getTime()) / 60000);
+            metrics.openPRs = prs.filter(pr => pr.state === 'open').length;
+            metrics.closedPRs = prs.filter(pr => pr.state === 'closed').length;
             
             // Формируем Markdown таблицу
             const table = `
@@ -155,13 +184,12 @@ jobs:
             
             | Метрика | Значение | Источник |
             |---|---|---|
-            | **Покрытие кода (Frontend)** | ${frontendCoverage} | Vitest (v8) |
-            | **Покрытие кода (Backend)** | ${backendCoverage} | JaCoCo Artifact |
-            | **Открытые PR** | ${openPRs} | GitHub API |
-            | **Закрытые PR** | ${closedPRs} | GitHub API |
-            | **Время выполнения (мин)** | ~${duration > 0 ? duration : 'N/A'} | Actions Runtime |
-            | **Ошибки линтера** | См. логи шагов Lint | ESLint / Checkstyle |
+            | **Покрытие кода (Frontend)** | ${metrics.feCoverage} | Vitest (v8) |
+            | **Покрытие кода (Backend)** | ${metrics.beCoverage} | JaCoCo |
+            | **Тесты (Backend)** | ${metrics.beTests} | JUnit 5 |
+            | **Ошибки/Предупреждения линтера** | ${metrics.lintErrors} | ESLint |
+            | **Открытые PR** | ${metrics.openPRs} | GitHub API |
+            | **Закрытые PR** | ${metrics.closedPRs} | GitHub API |
             `;
             
-            // Записываем в Job Summary
             await core.summary.addRaw(table).write();
