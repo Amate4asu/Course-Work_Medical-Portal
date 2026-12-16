@@ -11,11 +11,45 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+function isAuthUser(value: unknown): value is AuthUser {
+  if (typeof value !== 'object' || value === null || !('username' in value) || !('role' in value)) {
+    return false
+  }
+
+  return (
+    typeof value.username === 'string' &&
+    (value.role === 'PATIENT' || value.role === 'DOCTOR' || value.role === 'ADMIN')
+  )
+}
+
+function loadStoredUser(): AuthUser | null {
+  const raw = localStorage.getItem('user')
+  if (raw === null) {
+    return null
+  }
+
+  let value: unknown
+  try {
+    value = JSON.parse(raw)
+  } catch (error) {
+    console.warn('Stored user data is invalid; clearing the saved session.', error)
+    localStorage.removeItem('user')
+    localStorage.removeItem('token')
+    return null
+  }
+
+  if (!isAuthUser(value)) {
+    console.warn('Stored user data has an invalid shape; clearing the saved session.')
+    localStorage.removeItem('user')
+    localStorage.removeItem('token')
+    return null
+  }
+
+  return value
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(() => {
-    const raw = localStorage.getItem('user')
-    return raw ? (JSON.parse(raw) as AuthUser) : null
-  })
+  const [user, setUser] = useState<AuthUser | null>(loadStoredUser)
 
   const persist = (data: AuthResponse) => {
     localStorage.setItem('token', data.token)

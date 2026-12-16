@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import api from '../api/client'
-import BookingModal from '../components/BookingModal'
+import BookingModal from '../components/BookingModal.tsx'
+import Header from '../components/Header'
 import { useAuth } from '../auth/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import type { Doctor } from '../types'
@@ -28,26 +29,31 @@ export default function CatalogPage() {
   }
 
   return (
-    <div style={{ maxWidth: 800, margin: '40px auto' }}>
-      <h2>Каталог врачей</h2>
-      {bookedMsg && <p style={{ color: 'green' }}>{bookedMsg}</p>}
-      {error && <p style={{ color: 'red' }}>{error}</p>}
-      <div style={{ display: 'grid', gap: 12 }}>
-        {doctors.map((d) => (
-          <div key={d.id} style={{ border: '1px solid #ccc', padding: 12, borderRadius: 6 }}>
-            <h3>{d.lastName} {d.firstName}</h3>
-            <p>{d.specialization}</p>
-            <button onClick={() => onBookClick(d)}>Записаться</button>
-          </div>
-        ))}
+    <>
+      <Header />
+      <div className="container">
+        <h2>Каталог врачей</h2>
+        {bookedMsg && <p className="alert-success">{bookedMsg}</p>}
+        {error && <p className="error">{error}</p>}
+        <div className="catalog-grid">
+          {doctors.map((d) => (
+            <div key={d.id} className="doctor-card">
+              <h3>{d.lastName} {d.firstName}</h3>
+              <span className="spec">{d.specialization}</span>
+              <div>
+                <button className="btn" onClick={() => onBookClick(d)}>Записаться</button>
+              </div>
+            </div>
+          ))}
+        </div>
+        {selected && (
+          <BookingModal
+            doctor={selected}
+            onClose={() => setSelected(null)}
+            onBooked={() => setBookedMsg('Вы успешно записаны!')}
+          />
+        )}
       </div>
-      {selected && (
-        <BookingModal
-          doctor={selected}
-          onClose={() => setSelected(null)}
-          onBooked={() => setBookedMsg('Вы успешно записаны!')}
-        />
-      )}
-    </div>
+    </>
   )
 }

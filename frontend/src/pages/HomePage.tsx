@@ -1,23 +1,21 @@
-import { useAuth } from '../auth/AuthContext'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
+import Header from '../components/Header'
 
 export default function HomePage() {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
   return (
-    <div style={{ maxWidth: 600, margin: '80px auto' }}>
-      <h1>Портал медицинского учреждения</h1>
-      {user ? (
-        <>
-          <p>Вы вошли как <b>{user.username}</b> ({user.role})</p>
-          <Link to="/catalog">Каталог врачей</Link>
-          <button onClick={logout}>Выйти</button>
-        </>
-      ) : (
-        <>
-          <p>Вы не авторизованы.</p>
-          <Link to="/login">Войти</Link> | <Link to="/register">Регистрация</Link>
-        </>
-      )}
-    </div>
+    <>
+      <Header />
+      <div className="container">
+        <section className="hero">
+          <h1>Портал медицинского учреждения</h1>
+          <p>Онлайн-запись к врачу, каталог специалистов и личный кабинет пациента.</p>
+          {!user && (
+            <Link to="/register" className="btn">Записаться на приём</Link>
+          )}
+        </section>
+      </div>
+    </>
   )
 }
