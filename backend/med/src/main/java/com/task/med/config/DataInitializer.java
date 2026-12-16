@@ -1,7 +1,7 @@
 package com.task.med.config;
 
-import com.task.med.doctor.Doctor;
-import com.task.med.doctor.DoctorRepository;
+import com.task.med.entity.Doctor;
+import com.task.med.repository.DoctorRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

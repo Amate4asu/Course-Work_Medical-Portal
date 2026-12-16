@@ -1,11 +1,12 @@
-package com.task.med.auth;
+package com.task.med.service;
 
-import com.task.med.auth.dto.AuthResponse;
-import com.task.med.auth.dto.LoginRequest;
-import com.task.med.auth.dto.RegisterRequest;
+import com.task.med.dto.AuthResponse;
+import com.task.med.dto.LoginRequest;
+import com.task.med.dto.RegisterRequest;
+import com.task.med.entity.User;
+import com.task.med.repository.UserRepository;
 import com.task.med.security.JwtService;
-import com.task.med.user.User;
-import com.task.med.user.UserRepository;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -32,7 +33,7 @@ public class AuthService {
         }
         User user = new User(req.getUsername(),
                 passwordEncoder.encode(req.getPassword()),
-                req.getRole() == null ? com.task.med.user.Role.PATIENT : req.getRole());
+                req.getRole() == null ? com.task.med.entity.Role.PATIENT : req.getRole());
         userRepository.save(user);
         String token = jwtService.generateToken(user);
         return new AuthResponse(token, user.getUsername(), user.getRole().name());

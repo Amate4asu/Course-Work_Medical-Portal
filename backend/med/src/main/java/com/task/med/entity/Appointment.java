@@ -1,7 +1,5 @@
-package com.task.med.appointment;
+package com.task.med.entity;
 
-import com.task.med.doctor.Doctor;
-import com.task.med.user.User;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;

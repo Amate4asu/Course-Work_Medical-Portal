@@ -1,7 +1,8 @@
 package com.task.med.security;
 
-import com.task.med.user.User;
-import com.task.med.user.UserRepository;
+import com.task.med.entity.User;
+import com.task.med.repository.UserRepository;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

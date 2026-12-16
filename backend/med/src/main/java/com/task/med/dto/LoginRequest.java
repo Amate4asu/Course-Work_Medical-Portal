@@ -1,4 +1,4 @@
-package com.task.med.auth.dto;
+package com.task.med.dto;
 
 import jakarta.validation.constraints.NotBlank;
 

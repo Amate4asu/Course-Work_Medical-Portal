@@ -1,6 +1,8 @@
-package com.task.med.user;
+package com.task.med.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.task.med.entity.User;
 
 import java.util.Optional;
 

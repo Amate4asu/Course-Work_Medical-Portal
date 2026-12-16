@@ -1,10 +1,12 @@
-package com.task.med.auth;
+package com.task.med.controller;
 
-import com.task.med.auth.dto.AuthResponse;
-import com.task.med.auth.dto.LoginRequest;
-import com.task.med.auth.dto.RegisterRequest;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
+
+import com.task.med.dto.AuthResponse;
+import com.task.med.dto.LoginRequest;
+import com.task.med.dto.RegisterRequest;
+import com.task.med.service.AuthService;
 
 @RestController
 @RequestMapping("/api/auth")

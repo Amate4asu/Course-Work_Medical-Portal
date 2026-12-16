@@ -1,6 +1,7 @@
-package com.task.med.auth.dto;
+package com.task.med.dto;
 
-import com.task.med.user.Role;
+import com.task.med.entity.Role;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
