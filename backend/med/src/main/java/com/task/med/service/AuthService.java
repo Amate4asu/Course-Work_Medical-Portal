@@ -1,51 +1,135 @@
 package com.task.med.service;
 
-import com.task.med.dto.AuthResponse;
-import com.task.med.dto.LoginRequest;
-import com.task.med.dto.RegisterRequest;
+import com.task.med.dto.*;
+import com.task.med.entity.Doctor;
+import com.task.med.entity.Role;
 import com.task.med.entity.User;
+import com.task.med.repository.DoctorRepository;
 import com.task.med.repository.UserRepository;
 import com.task.med.security.JwtService;
-
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final DoctorRepository doctorRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
     public AuthService(UserRepository userRepository,
+                       DoctorRepository doctorRepository,
                        PasswordEncoder passwordEncoder,
                        JwtService jwtService) {
         this.userRepository = userRepository;
+        this.doctorRepository = doctorRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
     }
 
-    public AuthResponse register(RegisterRequest req) {
-        if (userRepository.existsByUsername(req.getUsername())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username уже занят");
+    @Transactional
+    public AuthResponse registerPatient(RegisterRequest req) {
+        if (userRepository.existsByEmail(req.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email уже занят");
         }
-        User user = new User(req.getUsername(),
+        User user = new User(
+                req.getEmail(),
                 passwordEncoder.encode(req.getPassword()),
-                req.getRole() == null ? com.task.med.entity.Role.PATIENT : req.getRole());
+                req.getFirstName(),
+                req.getLastName(),
+                req.getMiddleName(),
+                req.getPhone(),
+                Role.PATIENT,
+                false
+        );
         userRepository.save(user);
-        String token = jwtService.generateToken(user);
-        return new AuthResponse(token, user.getUsername(), user.getRole().name());
+        return toResponse(user);
     }
 
     public AuthResponse login(LoginRequest req) {
-        User user = userRepository.findByUsername(req.getUsername())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Неверный логин или пароль"));
+        User user = userRepository.findByEmail(req.getEmail())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Неверный email или пароль"));
         if (!passwordEncoder.matches(req.getPassword(), user.getPassword())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Неверный логин или пароль");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Неверный email или пароль");
         }
+        return toResponse(user);
+    }
+
+    @Transactional
+    public AuthResponse changePassword(ChangePasswordRequest req) {
+        User current = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        if (!passwordEncoder.matches(req.getCurrentPassword(), current.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Неверный текущий пароль");
+        }
+        current.setPassword(passwordEncoder.encode(req.getNewPassword()));
+        current.setMustChangePassword(false);
+        userRepository.save(current);
+        return toResponse(current);
+    }
+
+    @Transactional
+    public AuthResponse createAdmin(CreateAdminRequest req) {
+        if (userRepository.existsByEmail(req.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email уже занят");
+        }
+        User admin = new User(
+                req.getEmail(),
+                passwordEncoder.encode(req.getPassword()),
+                "Администратор",
+                "Системный",
+                null,
+                null,
+                Role.ADMIN,
+                true
+        );
+        userRepository.save(admin);
+        return toResponse(admin);
+    }
+
+    @Transactional
+    public Doctor createDoctor(CreateDoctorRequest req) {
+        if (userRepository.existsByEmail(req.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email уже занят");
+        }
+        User user = new User(
+                req.getEmail(),
+                passwordEncoder.encode(req.getPassword()),
+                req.getFirstName(),
+                req.getLastName(),
+                req.getMiddleName(),
+                req.getPhone(),
+                Role.DOCTOR,
+                true
+        );
+        userRepository.save(user);
+
+        Doctor doctor = new Doctor(
+                req.getFirstName(),
+                req.getLastName(),
+                req.getMiddleName(),
+                req.getSpecialization(),
+                req.getPhone(),
+                req.getCabinet(),
+                user
+        );
+        return doctorRepository.save(doctor);
+    }
+
+    private AuthResponse toResponse(User user) {
         String token = jwtService.generateToken(user);
-        return new AuthResponse(token, user.getUsername(), user.getRole().name());
+        return new AuthResponse(
+                token,
+                user.getId(),
+                user.getEmail(),
+                user.getFirstName(),
+                user.getLastName(),
+                user.getRole().name(),
+                user.isMustChangePassword()
+        );
     }
 }

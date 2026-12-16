@@ -1,12 +1,9 @@
 package com.task.med.controller;
 
+import com.task.med.dto.*;
+import com.task.med.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
-
-import com.task.med.dto.AuthResponse;
-import com.task.med.dto.LoginRequest;
-import com.task.med.dto.RegisterRequest;
-import com.task.med.service.AuthService;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -20,11 +17,16 @@ public class AuthController {
 
     @PostMapping("/register")
     public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
-        return authService.register(request);
+        return authService.registerPatient(request);
     }
 
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    @PostMapping("/change-password")
+    public AuthResponse changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        return authService.changePassword(request);
     }
 }
