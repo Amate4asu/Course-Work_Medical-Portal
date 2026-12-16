@@ -1,12 +1,19 @@
-import { useState } from 'react'
-import api from '../api/client'
+import { useState, type FormEvent } from 'react'
+import api, { getApiErrorMessage } from '../api/client'
+import type { Doctor } from '../types'
 
-export default function BookingModal({ doctor, onClose, onBooked }) {
+interface BookingModalProps {
+  doctor: Doctor
+  onClose: () => void
+  onBooked: () => void
+}
+
+export default function BookingModal({ doctor, onClose, onBooked }: BookingModalProps) {
   const [dateTime, setDateTime] = useState('')
-  const [error, setError] = useState(null)
+  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  const submit = async (e) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError(null)
     setLoading(true)
@@ -18,7 +25,7 @@ export default function BookingModal({ doctor, onClose, onBooked }) {
       onBooked()
       onClose()
     } catch (err) {
-      setError(err.response?.data?.error || 'Ошибка записи')
+      setError(getApiErrorMessage(err, 'Ошибка записи'))
     } finally {
       setLoading(false)
     }

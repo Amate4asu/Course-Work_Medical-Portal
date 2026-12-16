@@ -3,22 +3,23 @@ import api from '../api/client'
 import BookingModal from '../components/BookingModal'
 import { useAuth } from '../auth/AuthContext'
 import { useNavigate } from 'react-router-dom'
+import type { Doctor } from '../types'
 
 export default function CatalogPage() {
-  const [doctors, setDoctors] = useState([])
-  const [error, setError] = useState(null)
-  const [selected, setSelected] = useState(null)
-  const [bookedMsg, setBookedMsg] = useState(null)
+  const [doctors, setDoctors] = useState<Doctor[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [selected, setSelected] = useState<Doctor | null>(null)
+  const [bookedMsg, setBookedMsg] = useState<string | null>(null)
   const { user } = useAuth()
   const navigate = useNavigate()
 
   useEffect(() => {
-    api.get('/doctors')
+    api.get<Doctor[]>('/doctors')
       .then((res) => setDoctors(res.data))
       .catch(() => setError('Не удалось загрузить каталог'))
   }, [])
 
-  const onBookClick = (doctor) => {
+  const onBookClick = (doctor: Doctor) => {
     if (!user) {
       navigate('/login')
       return

@@ -1,22 +1,23 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { getApiErrorMessage } from '../api/client'
 
 export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState(null)
+  const [error, setError] = useState<string | null>(null)
 
-  const onSubmit = async (e) => {
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError(null)
     try {
       await login(username, password)
       navigate('/')
     } catch (err) {
-      setError(err.response?.data?.error || 'Ошибка входа')
+      setError(getApiErrorMessage(err, 'Ошибка входа'))
     }
   }
 
