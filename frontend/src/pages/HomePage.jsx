@@ -9,12 +9,13 @@ export default function HomePage() {
       {user ? (
         <>
           <p>Вы вошли как <b>{user.username}</b> ({user.role})</p>
+          <Link to="/catalog">Каталог врачей</Link>
           <button onClick={logout}>Выйти</button>
         </>
       ) : (
         <>
           <p>Вы не авторизованы.</p>
-          <Link to="/login">Войти</Link> | <Link to="/register">Регистрация</Link> | <Link to="/catalog">Каталог врачей</Link>
+          <Link to="/login">Войти</Link> | <Link to="/register">Регистрация</Link>
         </>
       )}
     </div>

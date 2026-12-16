@@ -15,14 +15,14 @@ public class AppointmentService {
 
     private final AppointmentRepository appointmentRepository;
     private final DoctorRepository doctorRepository;
-    private final UserRepository userRepository;
+    // private final UserRepository userRepository;
 
     public AppointmentService(AppointmentRepository appointmentRepository,
                               DoctorRepository doctorRepository,
                               UserRepository userRepository) {
         this.appointmentRepository = appointmentRepository;
         this.doctorRepository = doctorRepository;
-        this.userRepository = userRepository;
+        // this.userRepository = userRepository;
     }
 
     public Appointment create(CreateAppointmentRequest req) {
