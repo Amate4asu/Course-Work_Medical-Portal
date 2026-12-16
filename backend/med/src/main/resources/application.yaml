@@ -3,7 +3,7 @@ server:
 
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/medportal
+    url: jdbc:postgresql://localhost:5435/medportal
     username: medportal
     password: medportal
   jpa:
@@ -13,9 +13,6 @@ spring:
     properties:
       hibernate:
         format_sql: true
-  jackson:
-    serialization:
-      write-dates-as-timestamps: false
 
 app:
   jwt:
