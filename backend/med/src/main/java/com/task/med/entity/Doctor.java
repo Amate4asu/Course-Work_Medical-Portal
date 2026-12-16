@@ -16,15 +16,33 @@ public class Doctor {
     @Column(nullable = false)
     private String lastName;
 
+    @Column
+    private String middleName;
+
     @Column(nullable = false)
     private String specialization;
 
+    @Column(length = 30)
+    private String phone;
+
+    @Column(length = 30)
+    private String cabinet;
+
+    @OneToOne
+    @JoinColumn(name = "user_id", unique = true)
+    private User user;
+
     public Doctor() {}
 
-    public Doctor(String firstName, String lastName, String specialization) {
+    public Doctor(String firstName, String lastName, String middleName,
+                  String specialization, String phone, String cabinet, User user) {
         this.firstName = firstName;
         this.lastName = lastName;
+        this.middleName = middleName;
         this.specialization = specialization;
+        this.phone = phone;
+        this.cabinet = cabinet;
+        this.user = user;
     }
 
     public Long getId() { return id; }
@@ -33,6 +51,14 @@ public class Doctor {
     public void setFirstName(String firstName) { this.firstName = firstName; }
     public String getLastName() { return lastName; }
     public void setLastName(String lastName) { this.lastName = lastName; }
+    public String getMiddleName() { return middleName; }
+    public void setMiddleName(String middleName) { this.middleName = middleName; }
     public String getSpecialization() { return specialization; }
     public void setSpecialization(String specialization) { this.specialization = specialization; }
+    public String getPhone() { return phone; }
+    public void setPhone(String phone) { this.phone = phone; }
+    public String getCabinet() { return cabinet; }
+    public void setCabinet(String cabinet) { this.cabinet = cabinet; }
+    public User getUser() { return user; }
+    public void setUser(User user) { this.user = user; }
 }

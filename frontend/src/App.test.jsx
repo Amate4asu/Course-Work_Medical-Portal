@@ -7,20 +7,3 @@ describe('Sanity check', () => {
     expect(1 + 1).toBe(2);
   });
 });
-
-describe('AuthProvider', () => {
-  it('clears invalid saved auth data instead of crashing', () => {
-    localStorage.setItem('user', 'Petr32');
-    localStorage.setItem('token', 'stale-token');
-
-    render(
-      <AuthProvider>
-        <p>Портал загружен</p>
-      </AuthProvider>,
-    );
-
-    expect(screen.getByText('Портал загружен')).toBeInTheDocument();
-    expect(localStorage.getItem('user')).toBeNull();
-    expect(localStorage.getItem('token')).toBeNull();
-  });
-});

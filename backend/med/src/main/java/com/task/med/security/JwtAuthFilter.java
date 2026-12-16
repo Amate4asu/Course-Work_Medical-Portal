@@ -2,7 +2,6 @@ package com.task.med.security;
 
 import com.task.med.entity.User;
 import com.task.med.repository.UserRepository;
-
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,8 +36,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
             if (jwtService.isValid(token)) {
-                String username = jwtService.extractUsername(token);
-                Optional<User> userOpt = userRepository.findByUsername(username);
+                String email = jwtService.extractEmail(token);
+                Optional<User> userOpt = userRepository.findByEmail(email);
                 if (userOpt.isPresent() && SecurityContextHolder.getContext().getAuthentication() == null) {
                     User user = userOpt.get();
                     var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
