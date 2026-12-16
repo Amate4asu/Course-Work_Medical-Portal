@@ -6,7 +6,7 @@ import Header from '../components/Header'
 export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
 
@@ -14,8 +14,9 @@ export default function LoginPage() {
     e.preventDefault()
     setError(null)
     try {
-      await login(username, password)
-      navigate('/')
+      const data = await login(email, password)
+      if (data.mustChangePassword) navigate('/change-password')
+      else navigate('/')
     } catch (err: any) {
       setError(err.response?.data?.error || 'Ошибка входа')
     }
@@ -28,8 +29,8 @@ export default function LoginPage() {
         <h2>Вход</h2>
         <form onSubmit={onSubmit}>
           <div className="field">
-            <input placeholder="Логин" value={username}
-                   onChange={(e) => setUsername(e.target.value)} />
+            <input placeholder="Email" type="email" value={email}
+                   onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div className="field">
             <input type="password" placeholder="Пароль" value={password}
@@ -39,7 +40,7 @@ export default function LoginPage() {
           <button type="submit" className="btn" style={{ width: '100%' }}>Войти</button>
         </form>
         <p style={{ marginTop: 16, fontSize: 14 }}>
-          Нет аккаунта? <Link to="/register">Регистрация</Link>
+          Нет аккаунта пациента? <Link to="/register">Регистрация</Link>
         </p>
       </div>
     </>

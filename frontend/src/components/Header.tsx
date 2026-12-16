@@ -1,8 +1,15 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 
 export default function Header() {
   const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
+  const onLogout = () => {
+    logout()
+    navigate('/')
+  }
+
   return (
     <header className="header">
       <div className="container header-inner">
@@ -11,8 +18,10 @@ export default function Header() {
           <Link to="/catalog">Каталог врачей</Link>
           {user ? (
             <>
-              <span style={{ color: 'var(--muted)' }}>{user.username}</span>
-              <button className="btn btn-outline" onClick={logout}>Выйти</button>
+              {user.role === 'ADMIN' && <Link to="/admin">Админ-панель</Link>}
+              <Link to="/account">Личный кабинет</Link>
+              <span style={{ color: 'var(--muted)' }}>{user.email}</span>
+              <button className="btn btn-outline" onClick={onLogout}>Выйти</button>
             </>
           ) : (
             <>

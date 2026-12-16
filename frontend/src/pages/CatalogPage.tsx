@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import api from '../api/client'
-import BookingModal from '../components/BookingModal.tsx'
+import BookingModal from '../components/BookingModal'
 import Header from '../components/Header'
 import { useAuth } from '../auth/AuthContext'
 import { useNavigate } from 'react-router-dom'
@@ -21,10 +21,7 @@ export default function CatalogPage() {
   }, [])
 
   const onBookClick = (doctor: Doctor) => {
-    if (!user) {
-      navigate('/login')
-      return
-    }
+    if (!user) { navigate('/login'); return }
     setSelected(doctor)
   }
 
@@ -38,11 +35,11 @@ export default function CatalogPage() {
         <div className="catalog-grid">
           {doctors.map((d) => (
             <div key={d.id} className="doctor-card">
-              <h3>{d.lastName} {d.firstName}</h3>
+              <h3>{d.lastName} {d.firstName} {d.middleName ?? ''}</h3>
               <span className="spec">{d.specialization}</span>
-              <div>
-                <button className="btn" onClick={() => onBookClick(d)}>Записаться</button>
-              </div>
+              {d.cabinet && <p style={{ fontSize: 13, color: 'var(--muted)' }}>Кабинет: {d.cabinet}</p>}
+              {d.phone && <p style={{ fontSize: 13, color: 'var(--muted)' }}>Тел.: {d.phone}</p>}
+              <button className="btn" onClick={() => onBookClick(d)}>Записаться</button>
             </div>
           ))}
         </div>
