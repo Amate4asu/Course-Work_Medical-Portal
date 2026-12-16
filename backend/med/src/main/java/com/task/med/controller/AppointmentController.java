@@ -1,6 +1,8 @@
-package com.task.med.appointment;
+package com.task.med.controller;
 
-import com.task.med.appointment.dto.CreateAppointmentRequest;
+import com.task.med.dto.CreateAppointmentRequest;
+import com.task.med.entity.Appointment;
+import com.task.med.service.AppointmentService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 

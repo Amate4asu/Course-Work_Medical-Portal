@@ -1,5 +1,7 @@
-package com.task.med.doctor;
+package com.task.med.controller;
 
+import com.task.med.entity.Doctor;
+import com.task.med.service.DoctorService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -10,14 +12,14 @@ import java.util.List;
 @RequestMapping("/api/doctors")
 public class DoctorController {
 
-    private final DoctorRepository doctorRepository;
+    private final DoctorService doctorService;
 
-    public DoctorController(DoctorRepository doctorRepository) {
-        this.doctorRepository = doctorRepository;
+    public DoctorController(DoctorService doctorService) {
+        this.doctorService = doctorService;
     }
 
     @GetMapping
     public List<Doctor> list() {
-        return doctorRepository.findAll();
+        return doctorService.findAll();
     }
 }

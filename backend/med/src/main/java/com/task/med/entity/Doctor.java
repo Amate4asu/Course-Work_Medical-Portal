@@ -1,4 +1,4 @@
-package com.task.med.doctor;
+package com.task.med.entity;
 
 import jakarta.persistence.*;
 

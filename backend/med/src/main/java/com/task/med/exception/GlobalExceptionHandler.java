@@ -1,4 +1,4 @@
-package com.task.med.common;
+package com.task.med.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

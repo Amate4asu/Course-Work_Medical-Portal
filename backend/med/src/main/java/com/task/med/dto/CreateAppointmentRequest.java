@@ -1,4 +1,4 @@
-package com.task.med.appointment.dto;
+package com.task.med.dto;
 
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotNull;
