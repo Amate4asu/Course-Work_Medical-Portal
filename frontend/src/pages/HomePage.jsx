@@ -14,7 +14,7 @@ export default function HomePage() {
       ) : (
         <>
           <p>Вы не авторизованы.</p>
-          <Link to="/login">Войти</Link> | <Link to="/register">Регистрация</Link>
+          <Link to="/login">Войти</Link> | <Link to="/register">Регистрация</Link> | <Link to="/catalog">Каталог врачей</Link>
         </>
       )}
     </div>
