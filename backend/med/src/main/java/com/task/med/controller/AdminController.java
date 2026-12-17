@@ -7,15 +7,20 @@ import com.task.med.dto.CreateAdminRequest;
 import com.task.med.dto.CreateCategoryRequest;
 import com.task.med.dto.CreateDoctorRequest;
 import com.task.med.dto.CreateServiceRequest;
+import com.task.med.dto.ReviewDto;
 import com.task.med.dto.ServiceDto;
 import com.task.med.dto.UpdateDoctorRequest;
 import com.task.med.dto.UpdateServiceRequest;
 import com.task.med.entity.Doctor;
 import com.task.med.service.AuthService;
 import com.task.med.service.DoctorService;
+import com.task.med.service.ReviewService;
 import com.task.med.service.ServiceCatalogService;
 
 import jakarta.validation.Valid;
+
+import java.util.List;
+
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -25,13 +30,16 @@ public class AdminController {
     private final AuthService authService;
     private final DoctorService doctorService;
     private final ServiceCatalogService serviceCatalogService;
+    private final ReviewService reviewService;
 
     public AdminController(AuthService authService,
                            DoctorService doctorService,
-                           ServiceCatalogService serviceCatalogService) {
+                           ServiceCatalogService serviceCatalogService,
+                           ReviewService reviewService) {
         this.authService = authService;
         this.doctorService = doctorService;
         this.serviceCatalogService = serviceCatalogService;
+        this.reviewService = reviewService;
     }
 
     @PostMapping("/admins")
@@ -80,5 +88,25 @@ public class AdminController {
     public Doctor assignServices(@PathVariable Long id,
                                 @Valid @RequestBody AssignServicesRequest req) {
         return doctorService.assignServices(id, req.getServiceIds());
+    }
+
+    @GetMapping("/reviews")
+    public List<ReviewDto> allReviews() {
+        return reviewService.adminAllReviews();
+    }
+
+    @PutMapping("/reviews/{id}/publish")
+    public ReviewDto publish(@PathVariable Long id) {
+        return reviewService.setPublished(id, true);
+    }
+
+    @PutMapping("/reviews/{id}/hide")
+    public ReviewDto hide(@PathVariable Long id) {
+        return reviewService.setPublished(id, false);
+    }
+
+    @DeleteMapping("/reviews/{id}")
+    public void deleteReview(@PathVariable Long id) {
+        reviewService.delete(id);
     }
 }

@@ -42,7 +42,9 @@ public class SecurityConfig {
                                 "/api/services",
                                 "/api/services/**",
                                 "/api/categories",
-                                "/api/categories/**"
+                                "/api/categories/**",
+                                "/api/doctors/*/reviews",
+                                "/api/doctors/*/rating"
                         ).permitAll()
                         .requestMatchers("/api/auth/change-password").authenticated()
                         .requestMatchers("/api/patient/**").hasRole("PATIENT")
