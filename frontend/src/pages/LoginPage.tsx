@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
+import { getApiErrorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import Header from '../components/Header'
 
@@ -16,8 +17,8 @@ export default function LoginPage() {
     try {
       await login(email, password)
       navigate('/')
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Ошибка входа')
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Ошибка входа'))
     }
   }
 
