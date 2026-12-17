@@ -1,6 +1,9 @@
 package com.task.med.entity;
 
 import jakarta.persistence.*;
+import java.util.HashSet;
+import java.util.Set;
+
 
 @Entity
 @Table(name = "doctors")
@@ -32,6 +35,14 @@ public class Doctor {
     @JoinColumn(name = "user_id", unique = true)
     private User user;
 
+    @ManyToMany
+    @JoinTable(
+            name = "doctor_service",
+            joinColumns = @JoinColumn(name = "doctor_id"),
+            inverseJoinColumns = @JoinColumn(name = "service_id")
+    )
+    private Set<Service> services = new HashSet<>();
+
     public Doctor() {}
 
     public Doctor(String firstName, String lastName, String middleName,
@@ -61,4 +72,6 @@ public class Doctor {
     public void setCabinet(String cabinet) { this.cabinet = cabinet; }
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }
+    public Set<Service> getServices() { return services; }
+    public void setServices(Set<Service> services) { this.services = services; }
 }
