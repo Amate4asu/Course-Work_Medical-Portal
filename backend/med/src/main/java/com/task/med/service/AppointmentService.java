@@ -1,6 +1,7 @@
 package com.task.med.service;
 
 import com.task.med.dto.CreateAppointmentRequest;
+import com.task.med.dto.AppointmentCreatedDto;
 import com.task.med.dto.SlotDto;
 import com.task.med.entity.Appointment;
 import com.task.med.entity.AppointmentStatus;
@@ -33,7 +34,7 @@ public class AppointmentService {
     }
 
     @Transactional
-    public Appointment create(CreateAppointmentRequest req) {
+    public AppointmentCreatedDto create(CreateAppointmentRequest req) {
         User current = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
 
         Doctor doctor = doctorRepository.findById(req.getDoctorId())
@@ -57,7 +58,13 @@ public class AppointmentService {
 
         Appointment appt = new Appointment(doctor, current, dt);
         appt.setStatus(AppointmentStatus.PENDING);
-        return appointmentRepository.save(appt);
+        Appointment saved = appointmentRepository.save(appt);
+        return new AppointmentCreatedDto(
+                saved.getId(),
+                doctor.getId(),
+                saved.getDateTime(),
+                saved.getStatus()
+        );
     }
 
     public List<Appointment> myAppointments() {
