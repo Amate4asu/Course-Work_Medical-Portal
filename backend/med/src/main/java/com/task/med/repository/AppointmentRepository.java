@@ -9,4 +9,5 @@ import java.util.List;
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
     boolean existsByDoctorIdAndDateTime(Long doctorId, LocalDateTime dateTime);
     List<Appointment> findByUserIdOrderByDateTimeAsc(Long userId);
+    boolean existsByDoctorId(Long doctorId);
 }
