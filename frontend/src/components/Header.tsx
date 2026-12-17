@@ -26,6 +26,7 @@ export default function Header() {
             </>
           ) : (
             <>
+              <Link to="/services">Услуги</Link>
               <Link to="/login">Войти</Link>
               <Link to="/register" className="btn">Регистрация</Link>
             </>
