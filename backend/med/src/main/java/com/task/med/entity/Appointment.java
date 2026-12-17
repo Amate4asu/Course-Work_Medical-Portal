@@ -1,7 +1,6 @@
 package com.task.med.entity;
 
 import jakarta.persistence.*;
-
 import java.time.LocalDateTime;
 
 @Entity
@@ -23,6 +22,13 @@ public class Appointment {
     @Column(nullable = false)
     private LocalDateTime dateTime;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private AppointmentStatus status = AppointmentStatus.PENDING;
+
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt = LocalDateTime.now();
+
     public Appointment() {}
 
     public Appointment(Doctor doctor, User user, LocalDateTime dateTime) {
@@ -39,4 +45,8 @@ public class Appointment {
     public void setUser(User user) { this.user = user; }
     public LocalDateTime getDateTime() { return dateTime; }
     public void setDateTime(LocalDateTime dateTime) { this.dateTime = dateTime; }
+    public AppointmentStatus getStatus() { return status; }
+    public void setStatus(AppointmentStatus status) { this.status = status; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

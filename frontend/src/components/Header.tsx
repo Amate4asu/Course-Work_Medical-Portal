@@ -15,11 +15,12 @@ export default function Header() {
       <div className="container header-inner">
         <Link to="/" className="logo">МедПортал</Link>
         <nav className="nav">
-          <Link to="/catalog">Каталог врачей</Link>
+          <Link to="/doctors">Врачи</Link>
           {user ? (
             <>
               {user.role === 'ADMIN' && <Link to="/admin">Админ-панель</Link>}
-              <Link to="/account">Личный кабинет</Link>
+              {user.role === 'PATIENT' && <Link to="/patient">Кабинет</Link>}
+              {user.role === 'DOCTOR' && <Link to="/doctor">Кабинет</Link>}
               <span style={{ color: 'var(--muted)' }}>{user.email}</span>
               <button className="btn btn-outline" onClick={onLogout}>Выйти</button>
             </>

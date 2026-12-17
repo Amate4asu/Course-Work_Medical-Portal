@@ -2,6 +2,7 @@ package com.task.med.service;
 
 import com.task.med.dto.CreateAppointmentRequest;
 import com.task.med.entity.Appointment;
+import com.task.med.entity.AppointmentStatus;
 import com.task.med.entity.Doctor;
 import com.task.med.entity.User;
 import com.task.med.repository.AppointmentRepository;
@@ -36,6 +37,7 @@ public class AppointmentService {
         }
 
         Appointment appt = new Appointment(doctor, current, req.getDateTime());
+        appt.setStatus(AppointmentStatus.PENDING);
         return appointmentRepository.save(appt);
     }
 

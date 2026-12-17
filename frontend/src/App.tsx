@@ -12,7 +12,16 @@ function RequireAuth({ children, role }: { children: React.ReactNode; role?: str
   const { user } = useAuth()
   if (!user) return <Navigate to="/login" replace />
   if (role && user.role !== role) return <Navigate to="/" replace />
-  return children
+  return <>{children}</>
+}
+
+function RoleHome() {
+  const { user } = useAuth()
+  if (!user) return <HomePage />
+  if (user.mustChangePassword) return <Navigate to="/change-password" replace />
+  if (user.role === 'ADMIN') return <Navigate to="/admin" replace />
+  if (user.role === 'DOCTOR') return <Navigate to="/doctor" replace />
+  return <Navigate to="/patient" replace />
 }
 
 export default function App() {
@@ -20,11 +29,14 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={<RoleHome />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/catalog" element={<CatalogPage />} />
-          <Route path="/account" element={<RequireAuth><AccountPage /></RequireAuth>} />
+          <Route path="/doctors" element={<CatalogPage />} />
+          <Route path="/catalog" element={<Navigate to="/doctors" replace />} />
+          <Route path="/patient" element={<RequireAuth role="PATIENT"><AccountPage /></RequireAuth>} />
+          <Route path="/doctor" element={<RequireAuth role="DOCTOR"><AccountPage /></RequireAuth>} />
+          <Route path="/account" element={<Navigate to="/patient" replace />} />
           <Route path="/change-password" element={<RequireAuth><ChangePasswordPage /></RequireAuth>} />
           <Route path="/admin" element={<RequireAuth role="ADMIN"><AdminPage /></RequireAuth>} />
         </Routes>

@@ -15,8 +15,7 @@ export default function LoginPage() {
     setError(null)
     try {
       const data = await login(email, password)
-      if (data.mustChangePassword) navigate('/change-password')
-      else navigate('/')
+      navigate('/')
     } catch (err: any) {
       setError(err.response?.data?.error || 'Ошибка входа')
     }
