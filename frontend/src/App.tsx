@@ -13,6 +13,8 @@ import DoctorSchedulePage from './pages/DoctorSchedulePage'
 import BookingPage from './pages/BookingPage'
 import DoctorDashboardPage from './pages/DoctorDashboardPage'
 import DoctorAppointmentPage from './pages/DoctorAppointmentPage'
+import PatientCabinetPage from './pages/PatientCabinetPage'
+import NotificationsPage from './pages/NotificationsPage'
 import type { ReactNode } from 'react'
 
 function RequireAuth({ children, role }: { children: ReactNode; role?: string }) {
@@ -43,7 +45,8 @@ export default function App() {
           <Route path="/catalog" element={<Navigate to="/doctors" replace />} />
           <Route path="/services" element={<ServicesPage />} />
 
-          <Route path="/patient" element={<RequireAuth role="PATIENT"><AccountPage /></RequireAuth>} />
+          <Route path="/patient" element={<RequireAuth role="PATIENT"><PatientCabinetPage /></RequireAuth>} />
+          <Route path="/notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
           <Route path="/account" element={<Navigate to="/patient" replace />} />
 
           <Route path="/doctor" element={<RequireAuth role="DOCTOR"><DoctorDashboardPage /></RequireAuth>} />
