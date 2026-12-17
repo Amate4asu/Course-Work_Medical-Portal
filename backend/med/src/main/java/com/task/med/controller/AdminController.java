@@ -1,5 +1,6 @@
 package com.task.med.controller;
 
+import com.task.med.dto.AssignServicesRequest;
 import com.task.med.dto.AuthResponse;
 import com.task.med.dto.CategoryDto;
 import com.task.med.dto.CreateAdminRequest;
@@ -71,5 +72,11 @@ public class AdminController {
     @DeleteMapping("/services/{id}")
     public void deleteService(@PathVariable Long id) {
         serviceCatalogService.deleteService(id);
+    }
+
+    @PutMapping("/doctors/{id}/services")
+    public Doctor assignServices(@PathVariable Long id,
+                                @Valid @RequestBody AssignServicesRequest req) {
+        return doctorService.assignServices(id, req.getServiceIds());
     }
 }
