@@ -1,6 +1,7 @@
 package com.task.med.service;
 
 import com.task.med.dto.CreateAppointmentRequest;
+import com.task.med.dto.SlotDto;
 import com.task.med.entity.Appointment;
 import com.task.med.entity.AppointmentStatus;
 import com.task.med.entity.Doctor;
@@ -10,8 +11,10 @@ import com.task.med.repository.DoctorRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -19,24 +22,40 @@ public class AppointmentService {
 
     private final AppointmentRepository appointmentRepository;
     private final DoctorRepository doctorRepository;
+    private final SlotService slotService;
 
     public AppointmentService(AppointmentRepository appointmentRepository,
-                              DoctorRepository doctorRepository) {
+                              DoctorRepository doctorRepository,
+                              SlotService slotService) {
         this.appointmentRepository = appointmentRepository;
         this.doctorRepository = doctorRepository;
+        this.slotService = slotService;
     }
 
+    @Transactional
     public Appointment create(CreateAppointmentRequest req) {
         User current = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
 
         Doctor doctor = doctorRepository.findById(req.getDoctorId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Врач не найден"));
 
-        if (appointmentRepository.existsByDoctorIdAndDateTime(doctor.getId(), req.getDateTime())) {
+        LocalDateTime dt = req.getDateTime();
+        if (dt == null || !dt.isAfter(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Нельзя записаться на прошедшее время");
+        }
+
+        List<SlotDto> slots = slotService.slotsForDate(doctor.getId(), dt.toLocalDate());
+        boolean slotExists = slots.stream().anyMatch(s -> s.dateTime().equals(dt));
+        if (!slotExists) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Время не входит в расписание врача");
+        }
+        boolean available = slots.stream()
+                .anyMatch(s -> s.dateTime().equals(dt) && s.available());
+        if (!available) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Слот уже занят");
         }
 
-        Appointment appt = new Appointment(doctor, current, req.getDateTime());
+        Appointment appt = new Appointment(doctor, current, dt);
         appt.setStatus(AppointmentStatus.PENDING);
         return appointmentRepository.save(appt);
     }
