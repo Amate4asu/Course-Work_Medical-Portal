@@ -19,6 +19,7 @@ export default function Header() {
           <Link to="/services">Услуги</Link>
           {user ? (
             <>
+              {user.role === 'PATIENT' && <Link to="/booking">Записаться</Link>}
               {user.role === 'ADMIN' && <Link to="/admin">Админ-панель</Link>}
               {user.role === 'PATIENT' && <Link to="/patient">Кабинет</Link>}
               {user.role === 'DOCTOR' && <Link to="/doctor">Кабинет</Link>}

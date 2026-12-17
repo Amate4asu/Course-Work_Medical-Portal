@@ -62,3 +62,8 @@ export interface ScheduleSlot {
   endTime: string
   slotDuration: number
 }
+
+export interface Slot {
+  dateTime: string
+  available: boolean
+}
