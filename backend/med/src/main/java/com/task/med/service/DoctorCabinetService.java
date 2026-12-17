@@ -20,13 +20,16 @@ public class DoctorCabinetService {
     private final AppointmentRepository appointmentRepository;
     private final DoctorRepository doctorRepository;
     private final MedicalRecordRepository medicalRecordRepository;
+    private final NotificationService notificationService;
 
     public DoctorCabinetService(AppointmentRepository appointmentRepository,
                                 DoctorRepository doctorRepository,
-                                MedicalRecordRepository medicalRecordRepository) {
+                                MedicalRecordRepository medicalRecordRepository,
+                                NotificationService notificationService) {
         this.appointmentRepository = appointmentRepository;
         this.doctorRepository = doctorRepository;
         this.medicalRecordRepository = medicalRecordRepository;
+        this.notificationService = notificationService;
     }
 
     public List<DoctorAppointmentDto> myAppointments(LocalDate from, LocalDate to) {
@@ -49,6 +52,9 @@ public class DoctorCabinetService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Подтвердить можно только ожидающий приём");
         }
         a.setStatus(AppointmentStatus.CONFIRMED);
+        notificationService.notify(a.getUser(), NotificationType.APPOINTMENT_CONFIRMED,
+        "Приём подтверждён",
+        "Ваш приём " + a.getDateTime() + " подтверждён врачом.");
         return toDto(appointmentRepository.save(a));
     }
 
@@ -59,6 +65,9 @@ public class DoctorCabinetService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Завершённый приём нельзя отменить");
         }
         a.setStatus(AppointmentStatus.CANCELLED);
+        notificationService.notify(a.getUser(), NotificationType.APPOINTMENT_CANCELLED,
+        "Приём отменён",
+        "Приём " + a.getDateTime() + " отменён врачом.");
         return toDto(appointmentRepository.save(a));
     }
 

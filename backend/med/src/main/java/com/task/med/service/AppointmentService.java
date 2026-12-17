@@ -6,6 +6,7 @@ import com.task.med.dto.SlotDto;
 import com.task.med.entity.Appointment;
 import com.task.med.entity.AppointmentStatus;
 import com.task.med.entity.Doctor;
+import com.task.med.entity.NotificationType;
 import com.task.med.entity.User;
 import com.task.med.repository.AppointmentRepository;
 import com.task.med.repository.DoctorRepository;
@@ -14,6 +15,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -24,13 +26,15 @@ public class AppointmentService {
     private final AppointmentRepository appointmentRepository;
     private final DoctorRepository doctorRepository;
     private final SlotService slotService;
-
+    private final NotificationService notificationService;
     public AppointmentService(AppointmentRepository appointmentRepository,
                               DoctorRepository doctorRepository,
-                              SlotService slotService) {
+                              SlotService slotService,
+                              NotificationService notificationService) {
         this.appointmentRepository = appointmentRepository;
         this.doctorRepository = doctorRepository;
         this.slotService = slotService;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -59,6 +63,21 @@ public class AppointmentService {
         Appointment appt = new Appointment(doctor, current, dt);
         appt.setStatus(AppointmentStatus.PENDING);
         Appointment saved = appointmentRepository.save(appt);
+        notificationService.notify(
+                doctor.getUser(),
+                NotificationType.APPOINTMENT_CREATED,
+                "Новая запись",
+                "Пациент " + current.getLastName() + " " + current.getFirstName()
+                        + " записался на " + dt
+        );
+
+        notificationService.notify(
+                current,
+                NotificationType.APPOINTMENT_CREATED,
+                "Вы записаны",
+                "Запись к врачу " + doctor.getLastName() + " " + doctor.getFirstName()
+                        + " на " + dt + " создана и ожидает подтверждения."
+        );
         return new AppointmentCreatedDto(
                 saved.getId(),
                 doctor.getId(),
