@@ -20,24 +20,26 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           cache: maven
-          
       - name: Build, Lint and Test
         run: mvn -B clean verify | tee maven-output.log
-        
       - name: Upload JaCoCo XML
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: jacoco-report
           path: backend/med/target/site/jacoco/jacoco.xml
-          
+      - name: Upload Surefire Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: backend/med/target/surefire-reports/
       - name: Upload Checkstyle Result
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: checkstyle-report
           path: backend/med/target/checkstyle-result.xml
-          
       - name: Upload Maven Log
         if: always()
         uses: actions/upload-artifact@v4
@@ -58,36 +60,94 @@ jobs:
           node-version: '20'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-          
       - name: Install
         run: npm ci
-        
       - name: Lint (JSON output)
         run: npm run lint:ci
-        
       - name: Test & Coverage
         run: npm test
-        
       - name: Upload Coverage JSON
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: frontend-coverage-json
           path: frontend/coverage/coverage-summary.json
-          
       - name: Upload ESLint Report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: eslint-report
           path: frontend/eslint-report.json
-          
       - name: Upload Frontend Test Report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: frontend-test-report
           path: frontend/test-report.xml
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start stack with Docker Compose
+        run: docker compose up -d --build
+
+      - name: Wait for frontend
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:5173 > /dev/null; then
+              echo "Frontend is up"; break
+            fi
+            echo "Waiting for frontend... ($i)"; sleep 2
+          done
+
+      - name: Wait for backend
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8080/actuator/health > /dev/null 2>&1 || curl -sf http://localhost:8080 > /dev/null 2>&1; then
+              echo "Backend is up"; break
+            fi
+            echo "Waiting for backend... ($i)"; sleep 2
+          done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install Playwright
+        working-directory: ./e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        working-directory: ./e2e
+        run: npm run test:e2e
+        env:
+          BASE_URL: ${{ secrets.E2E_BASE_URL || 'http://localhost:5173' }}
+
+      - name: Upload Playwright Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/playwright-report/
+
+      - name: Upload Playwright test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: e2e/test-results/
+
+      - name: Stop stack
+        if: always()
+        run: docker compose down -v
 
   commitlint:
     name: Commitlint
@@ -106,111 +166,63 @@ jobs:
   metrics-summary:
     name: Metrics Summary
     runs-on: ubuntu-latest
-    needs: [backend, frontend, commitlint]
+    needs: [backend, frontend, e2e, commitlint]
     if: always()
     steps:
       - uses: actions/checkout@v4
-      
-      - name: Download All Artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           path: ./artifacts
-          
       - name: Generate Metrics Table
         uses: actions/github-script@v7
         with:
           script: |
             const fs = require('fs');
-            
-            let metrics = {
-              feCoverage: 'N/A',
-              beCoverage: 'N/A',
-              feTests: 'N/A',
-              beTests: 'N/A',
-              feLint: '0 errors',
-              beLint: '0 errors',
-              openPRs: 0,
-              closedPRs: 0
-            };
-
-            // --- 1. Frontend Coverage & Tests ---
+            let m = { feCov:'N/A', beCov:'N/A', feTests:'N/A', beTests:'N/A', feLint:'N/A', beLint:'N/A', openPR:0, closedPR:0 };
             try {
-              const summary = JSON.parse(fs.readFileSync('./artifacts/frontend-coverage-json/coverage-summary.json', 'utf8'));
-              metrics.feCoverage = `Lines: ${summary.total.lines.pct}%`;
-            } catch (e) { console.log('No FE coverage data'); }
-
+              const s = JSON.parse(fs.readFileSync('./artifacts/frontend-coverage-json/coverage-summary.json','utf8'));
+              m.feCov = `Lines: ${s.total.lines.pct}%`;
+            } catch(e){}
             try {
-              const xml = fs.readFileSync('./artifacts/frontend-test-report/test-report.xml', 'utf8');
-              // Простой парсинг JUnit XML
-              const testsMatch = xml.match(/tests="(\d+)"/);
-              const failuresMatch = xml.match(/failures="(\d+)"/);
-              if (testsMatch) {
-                metrics.feTests = `${testsMatch[1]} total, ${failuresMatch ? failuresMatch[1] : 0} failed`;
-              }
-            } catch (e) { console.log('No FE tests data'); }
-
-            // --- 2. Backend Coverage ---
+              const x = fs.readFileSync('./artifacts/frontend-test-report/test-report.xml','utf8');
+              const t = x.match(/tests="(\d+)"/); const f = x.match(/failures="(\d+)"/);
+              m.feTests = `${t?t[1]:0} total, ${f?f[1]:0} failed`;
+            } catch(e){}
             try {
-              const xml = fs.readFileSync('./artifacts/jacoco-report/jacoco.xml', 'utf8');
-              const lineMatch = xml.match(/<counter type="LINE" missed="(\d+)" covered="(\d+)"\/>/g);
-              if (lineMatch) {
-                const lastLine = lineMatch[lineMatch.length - 1];
-                const missed = parseInt(lastLine.match(/missed="(\d+)"/)[1]);
-                const covered = parseInt(lastLine.match(/covered="(\d+)"/)[1]);
-                const pct = ((covered / (missed + covered)) * 100).toFixed(2);
-                metrics.beCoverage = `Lines: ${pct}%`;
-              }
-            } catch (e) { console.log('No BE coverage data'); }
-
-            // --- 3. Backend Tests ---
+              const x = fs.readFileSync('./artifacts/jacoco-report/jacoco.xml','utf8');
+              const lm = x.match(/<counter type="LINE" missed="(\d+)" covered="(\d+)"\/>/g);
+              if(lm){ const last=lm[lm.length-1]; const miss=+last.match(/missed="(\d+)"/)[1]; const cov=+last.match(/covered="(\d+)"/)[1]; m.beCov=`Lines: ${(cov/(miss+cov)*100).toFixed(2)}%`; }
+            } catch(e){}
             try {
-              const log = fs.readFileSync('./artifacts/maven-log/maven-output.log', 'utf8');
-              const testMatch = log.match(/Tests run: (\d+), Failures: (\d+), Errors: (\d+), Skipped: (\d+)/);
-              if (testMatch) {
-                metrics.beTests = `${testMatch[1]} total, ${testMatch[2]} failed`;
-              }
-            } catch (e) { console.log('No BE tests data'); }
-
-            // --- 4. Frontend ESLint ---
+              const l = fs.readFileSync('./artifacts/maven-log/maven-output.log','utf8');
+              const tm = l.match(/Tests run: (\d+), Failures: (\d+), Errors: (\d+), Skipped: (\d+)/);
+              if(tm) m.beTests = `${tm[1]} total, ${tm[2]} failed`;
+            } catch(e){}
             try {
-              const eslintData = JSON.parse(fs.readFileSync('./artifacts/eslint-report/eslint-report.json', 'utf8'));
-              let errors = 0;
-              eslintData.forEach(file => { errors += file.errorCount; });
-              metrics.feLint = `${errors} errors`;
-            } catch (e) { console.log('No FE ESLint data'); }
-
-            // --- 5. Backend Checkstyle ---
+              const e = JSON.parse(fs.readFileSync('./artifacts/eslint-report/eslint-report.json','utf8'));
+              let err=0; e.forEach(f=>err+=f.errorCount); m.feLint=`${err} errors`;
+            } catch(e){}
             try {
-              const checkstyleXml = fs.readFileSync('./artifacts/checkstyle-report/checkstyle-result.xml', 'utf8');
-              // Ищем количество тегов <error>
-              const errorMatches = checkstyleXml.match(/<error /g);
-              metrics.beLint = errorMatches ? `${errorMatches.length} errors` : '0 errors';
-            } catch (e) { console.log('No BE Checkstyle data'); }
-
-            // --- 6. PR Metrics ---
-            const { data: prs } = await github.rest.pulls.list({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: 'all',
-              per_page: 100
-            });
-            metrics.openPRs = prs.filter(pr => pr.state === 'open').length;
-            metrics.closedPRs = prs.filter(pr => pr.state === 'closed').length;
-            
-            // Формируем Markdown таблицу
+              const c = fs.readFileSync('./artifacts/checkstyle-report/checkstyle-result.xml','utf8');
+              const em = c.match(/<error /g); m.beLint = em ? `${em.length} errors` : '0 errors';
+            } catch(e){}
+            const { data: prs } = await github.rest.pulls.list({ owner: context.repo.owner, repo: context.repo.repo, state:'all', per_page:100 });
+            m.openPR = prs.filter(p=>p.state==='open').length;
+            m.closedPR = prs.filter(p=>p.state==='closed').length;
             const table = `
-            ### 📊 Сводка метрик CI/CD
+            ### 📊 Сводка метрик и тестирования
             
             | Метрика | Значение | Источник |
             |---|---|---|
-            | **Покрытие кода (Frontend)** | ${metrics.feCoverage} | Vitest (v8) |
-            | **Покрытие кода (Backend)** | ${metrics.beCoverage} | JaCoCo |
-            | **Тесты (Frontend)** | ${metrics.feTests} | Vitest |
-            | **Тесты (Backend)** | ${metrics.beTests} | JUnit 5 |
-            | **Ошибки линтера (Frontend)** | ${metrics.feLint} | ESLint |
-            | **Ошибки линтера (Backend)** | ${metrics.beLint} | Checkstyle |
-            | **Открытые PR** | ${metrics.openPRs} | GitHub API |
-            | **Закрытые PR** | ${metrics.closedPRs} | GitHub API |
-            `;
+            | **Покрытие кода (Frontend)** | ${m.feCov} | Vitest |
+            | **Покрытие кода (Backend)** | ${m.beCov} | JaCoCo |
+            | **Тесты (Frontend)** | ${m.feTests} | Vitest |
+            | **Тесты (Backend)** | ${m.beTests} | JUnit 5 |
+            | **Ошибки линтера (Frontend)** | ${m.feLint} | ESLint |
+            | **Ошибки линтера (Backend)** | ${m.beLint} | Checkstyle |
+            | **Открытые PR** | ${m.openPR} | GitHub API |
+            | **Закрытые PR** | ${m.closedPR} | GitHub API |
             
+            *Отчеты E2E (Playwright) доступны в артефактах: \`playwright-report\`.*
+            `;
             await core.summary.addRaw(table).write();
