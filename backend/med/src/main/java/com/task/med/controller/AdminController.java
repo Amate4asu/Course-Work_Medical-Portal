@@ -1,12 +1,19 @@
 package com.task.med.controller;
 
 import com.task.med.dto.AuthResponse;
+import com.task.med.dto.CategoryDto;
 import com.task.med.dto.CreateAdminRequest;
+import com.task.med.dto.CreateCategoryRequest;
 import com.task.med.dto.CreateDoctorRequest;
+import com.task.med.dto.CreateServiceRequest;
+import com.task.med.dto.ServiceDto;
 import com.task.med.dto.UpdateDoctorRequest;
+import com.task.med.dto.UpdateServiceRequest;
 import com.task.med.entity.Doctor;
 import com.task.med.service.AuthService;
 import com.task.med.service.DoctorService;
+import com.task.med.service.ServiceCatalogService;
+
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,10 +23,12 @@ public class AdminController {
 
     private final AuthService authService;
     private final DoctorService doctorService;
+    private final ServiceCatalogService serviceCatalogService;
 
-    public AdminController(AuthService authService, DoctorService doctorService) {
+    public AdminController(AuthService authService, DoctorService doctorService, ServiceCatalogService serviceCatalogService) {
         this.authService = authService;
         this.doctorService = doctorService;
+        this.serviceCatalogService = serviceCatalogService;
     }
 
     @PostMapping("/admins")
@@ -41,5 +50,26 @@ public class AdminController {
     @DeleteMapping("/doctors/{id}")
     public void deleteDoctor(@PathVariable Long id) {
         doctorService.delete(id);
+    }
+
+    @PostMapping("/categories")
+    public CategoryDto createCategory(@Valid @RequestBody CreateCategoryRequest req) {
+        return serviceCatalogService.createCategory(req);
+    }
+
+    @PostMapping("/services")
+    public ServiceDto createService(@Valid @RequestBody CreateServiceRequest req) {
+        return serviceCatalogService.createService(req);
+    }
+
+    @PutMapping("/services/{id}")
+    public ServiceDto updateService(@PathVariable Long id,
+                                    @Valid @RequestBody UpdateServiceRequest req) {
+        return serviceCatalogService.updateService(id, req);
+    }
+
+    @DeleteMapping("/services/{id}")
+    public void deleteService(@PathVariable Long id) {
+        serviceCatalogService.deleteService(id);
     }
 }
