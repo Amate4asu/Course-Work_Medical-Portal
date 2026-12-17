@@ -35,7 +35,7 @@ export default function CatalogPage() {
 
   const onBookClick = (doctor: Doctor) => {
     if (!user) { navigate('/login'); return }
-    setBookingDoctor(doctor)
+    navigate(`/booking?doctor=${doctor.id}`)
   }
 
   const onDeleteConfirm = async () => {
