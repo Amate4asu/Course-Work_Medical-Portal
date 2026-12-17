@@ -1,10 +1,19 @@
 package com.task.med.repository;
 
 import com.task.med.entity.Doctor;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     Optional<Doctor> findByUserId(Long userId);
+
+    @EntityGraph(attributePaths = "services")
+    Optional<Doctor> findWithServicesById(Long id);
+
+    @EntityGraph(attributePaths = "services")
+    @Override
+    List<Doctor> findAll();
 }

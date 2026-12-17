@@ -27,10 +27,26 @@ export interface Doctor {
   specialization: string
   phone?: string | null
   cabinet?: string | null
+  services?: Service[]
 }
 
 export interface Appointment {
   id: number
   doctor: Doctor
   dateTime: string
+}
+
+export interface Category {
+  id: number
+  name: string
+}
+
+export interface Service {
+  id: number
+  name: string
+  description?: string | null
+  price: number
+  durationMin: number
+  categoryId: number
+  categoryName: string
 }
