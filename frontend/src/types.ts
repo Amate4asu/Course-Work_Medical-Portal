@@ -67,3 +67,30 @@ export interface Slot {
   dateTime: string
   available: boolean
 }
+
+export interface DoctorAppointment {
+  id: number
+  patientId: number
+  patientName: string
+  patientPhone?: string | null
+  dateTime: string
+  status: 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
+  serviceId?: number | null
+  serviceName?: string | null
+  hasMedicalRecord: boolean
+}
+
+export interface MedicalRecord {
+  id: number
+  appointmentId: number
+  patientId: number
+  patientName: string
+  doctorName: string
+  complaints?: string | null
+  anamnesis?: string | null
+  objectiveStatus?: string | null
+  diagnosis: string
+  prescription?: string | null
+  recommendations?: string | null
+  createdAt: string
+}
