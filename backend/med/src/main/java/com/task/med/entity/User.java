@@ -1,6 +1,7 @@
 package com.task.med.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users", uniqueConstraints = @UniqueConstraint(columnNames = "email"))
@@ -35,6 +36,13 @@ public class User {
     @Column(nullable = false)
     private boolean mustChangePassword = false;
 
+    @Column(nullable = false)
+    private boolean isActive = true;
+
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt = LocalDateTime.now();
+
+    // конструкторы, геттеры/сеттеры — как раньше + новые поля
     public User() {}
 
     public User(String email, String password, String firstName, String lastName,
@@ -67,4 +75,8 @@ public class User {
     public void setRole(Role role) { this.role = role; }
     public boolean isMustChangePassword() { return mustChangePassword; }
     public void setMustChangePassword(boolean mustChangePassword) { this.mustChangePassword = mustChangePassword; }
+    public boolean isActive() { return isActive; }
+    public void setActive(boolean active) { isActive = active; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

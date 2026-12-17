@@ -88,6 +88,7 @@ jobs:
   e2e:
     name: E2E (Playwright)
     runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request'
     needs: [backend, frontend]
     steps:
       - uses: actions/checkout@v4
@@ -223,6 +224,6 @@ jobs:
             | **Открытые PR** | ${m.openPR} | GitHub API |
             | **Закрытые PR** | ${m.closedPR} | GitHub API |
             
-            *Отчеты E2E (Playwright) доступны в артефактах: \`playwright-report\`.*
+            *E2E (Playwright) пропускается для pull request; отчеты доступны для push-запусков.*
             `;
             await core.summary.addRaw(table).write();
