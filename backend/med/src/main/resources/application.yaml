@@ -3,9 +3,9 @@ server:
 
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5435/medportal
-    username: medportal
-    password: medportal
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5435/medportal}
+    username: ${SPRING_DATASOURCE_USERNAME:medportal}
+    password: ${SPRING_DATASOURCE_PASSWORD:medportal}
   jpa:
     hibernate:
       ddl-auto: update
@@ -16,5 +16,5 @@ spring:
 
 app:
   jwt:
-    secret: "change-me-in-prod-change-me-in-prod-change-me-in-prod-123456"
+    secret: ${APP_JWT_SECRET:change-me-in-prod-change-me-in-prod-change-me-in-prod-123456}
     expiration-ms: 86400000
