@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import api from '../api/client'
 import Header from '../components/Header'
+import { Link } from 'react-router-dom'
 
 export default function AdminPage() {
   const [dEmail, setDEmail] = useState('')
@@ -28,7 +29,7 @@ export default function AdminPage() {
         lastName: dLastName, firstName: dFirstName, middleName: dMiddleName,
         phone: dPhone, specialization: dSpec, cabinet: dCabinet
       })
-      setDMsg('Врач создан. Пароль временный - врач должен сменить его при входе.')
+      setDMsg('Врач создан. Пароль временный — врач должен сменить его при входе.')
       setDEmail(''); setDPassword(''); setDLastName(''); setDFirstName('');
       setDMiddleName(''); setDPhone(''); setDSpec(''); setDCabinet('')
     } catch (e: any) {
@@ -41,7 +42,7 @@ export default function AdminPage() {
     setAMsg(null); setAErr(null)
     try {
       await api.post('/admin/admins', { email: aEmail, password: aPassword })
-      setAMsg('Админ создан. Пароль временный - админ должен сменить его при входе.')
+      setAMsg('Админ создан. Пароль временный — админ должен сменить его при входе.')
       setAEmail(''); setAPassword('')
     } catch (e: any) {
       setAErr(e.response?.data?.error || 'Ошибка')
@@ -53,6 +54,8 @@ export default function AdminPage() {
       <Header />
       <div className="container">
         <h2>Админ-панель</h2>
+
+        <p><Link to="/admin/services">Управление услугами →</Link></p>
 
         <div className="form-card" style={{ maxWidth: 560, margin: '20px 0' }}>
           <h3>Создать врача</h3>
