@@ -26,7 +26,9 @@ public class AdminController {
     private final DoctorService doctorService;
     private final ServiceCatalogService serviceCatalogService;
 
-    public AdminController(AuthService authService, DoctorService doctorService, ServiceCatalogService serviceCatalogService) {
+    public AdminController(AuthService authService,
+                           DoctorService doctorService,
+                           ServiceCatalogService serviceCatalogService) {
         this.authService = authService;
         this.doctorService = doctorService;
         this.serviceCatalogService = serviceCatalogService;

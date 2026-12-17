@@ -1,5 +1,6 @@
 package com.task.med.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.util.HashSet;
 import java.util.Set;
@@ -70,6 +71,7 @@ public class Doctor {
     public void setPhone(String phone) { this.phone = phone; }
     public String getCabinet() { return cabinet; }
     public void setCabinet(String cabinet) { this.cabinet = cabinet; }
+    @JsonIgnore
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }
     public Set<Service> getServices() { return services; }
