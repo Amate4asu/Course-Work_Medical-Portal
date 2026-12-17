@@ -1,0 +1,10 @@
+package com.task.med.entity;
+
+public enum NotificationType {
+    APPOINTMENT_CREATED,
+    APPOINTMENT_CONFIRMED,
+    APPOINTMENT_CANCELLED,
+    APPOINTMENT_COMPLETED,
+    MEDICAL_RECORD_ADDED,
+    REVIEW_REQUEST
+}
