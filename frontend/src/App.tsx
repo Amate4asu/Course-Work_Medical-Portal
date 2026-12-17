@@ -9,6 +9,7 @@ import ChangePasswordPage from './pages/ChangePasswordPage'
 import AdminPage from './pages/AdminPage'
 import ServicesPage from './pages/ServicesPage'
 import AdminServicesPage from './pages/AdminServicesPage'
+import DoctorSchedulePage from './pages/DoctorSchedulePage'
 
 function RequireAuth({ children, role }: { children: React.ReactNode; role?: string }) {
   const { user } = useAuth()
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="/admin" element={<RequireAuth role="ADMIN"><AdminPage /></RequireAuth>} />
           <Route path="/services" element={<ServicesPage />} />
           <Route path="/admin/services" element={<RequireAuth role="ADMIN"><AdminServicesPage /></RequireAuth>} />
+          <Route path="/doctor/schedule" element={<RequireAuth role="DOCTOR"><DoctorSchedulePage /></RequireAuth>} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

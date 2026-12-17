@@ -16,6 +16,7 @@ export default function Header() {
         <Link to="/" className="logo">МедПортал</Link>
         <nav className="nav">
           <Link to="/doctors">Врачи</Link>
+          <Link to="/services">Услуги</Link>
           {user ? (
             <>
               {user.role === 'ADMIN' && <Link to="/admin">Админ-панель</Link>}
@@ -26,7 +27,6 @@ export default function Header() {
             </>
           ) : (
             <>
-              <Link to="/services">Услуги</Link>
               <Link to="/login">Войти</Link>
               <Link to="/register" className="btn">Регистрация</Link>
             </>

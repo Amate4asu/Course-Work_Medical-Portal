@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import Header from '../components/Header'
+import { Link } from 'react-router-dom'
 
 export default function AccountPage() {
   const { user, changePassword } = useAuth()
@@ -35,6 +36,10 @@ export default function AccountPage() {
           <p><b>Email:</b> {user.email}</p>
           <p><b>Роль:</b> {user.role}</p>
         </div>
+
+        {user.role === 'DOCTOR' && (
+          <p><Link to="/doctor/schedule">Расписание приёма →</Link></p>
+        )}
 
         <div className="form-card" style={{ margin: '20px 0', maxWidth: 520 }}>
           <h3>Сменить пароль</h3>

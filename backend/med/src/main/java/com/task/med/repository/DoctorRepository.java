@@ -10,10 +10,10 @@ import java.util.Optional;
 public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     Optional<Doctor> findByUserId(Long userId);
 
-    @EntityGraph(attributePaths = "services")
+    @EntityGraph(attributePaths = {"services", "services.category"})
     Optional<Doctor> findWithServicesById(Long id);
 
-    @EntityGraph(attributePaths = "services")
+    @EntityGraph(attributePaths = {"services", "services.category"})
     @Override
     List<Doctor> findAll();
 }
