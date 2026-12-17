@@ -94,3 +94,36 @@ export interface MedicalRecord {
   recommendations?: string | null
   createdAt: string
 }
+
+export interface PatientAppointment {
+  id: number
+  doctorId: number
+  doctorName: string
+  doctorSpecialization: string
+  doctorCabinet?: string | null
+  dateTime: string
+  status: 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
+  hasMedicalRecord: boolean
+}
+
+export interface PatientMedicalRecord {
+  id: number
+  appointmentId: number
+  doctorName: string
+  diagnosis: string
+  prescription?: string | null
+  recommendations?: string | null
+  complaints?: string | null
+  anamnesis?: string | null
+  objectiveStatus?: string | null
+  createdAt: string
+}
+
+export interface Notification {
+  id: number
+  type: string
+  title: string
+  body: string
+  read: boolean
+  createdAt: string
+}
