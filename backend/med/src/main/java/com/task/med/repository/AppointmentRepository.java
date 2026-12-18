@@ -1,6 +1,8 @@
 package com.task.med.repository;
 
 import com.task.med.entity.Appointment;
+import com.task.med.entity.AppointmentStatus;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDateTime;
@@ -16,4 +18,6 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     List<Appointment> findByDoctorIdAndDateTimeBetweenOrderByDateTimeAsc(
             Long doctorId, LocalDateTime from, LocalDateTime to);
     List<Appointment> findByDateTimeBetweenOrderByDateTimeAsc(LocalDateTime from, LocalDateTime to);
+    List<Appointment> findByStatusAndReminderSentFalseAndDateTimeBetween(
+        AppointmentStatus status, LocalDateTime from, LocalDateTime to);
 }
