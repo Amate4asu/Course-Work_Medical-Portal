@@ -1,6 +1,6 @@
 package com.task.med.security;
 
-import com.task.med.entity.User;
+import com.task.med.entity.user.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
