@@ -163,3 +163,101 @@ a:hover { text-decoration: underline; }
 .hero .btn:hover { background: #e9ecef; }
 
 .alert-success { color: var(--success); font-weight: 600; }
+
+.admin-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--bg);
+}
+.admin-shell__sidebar {
+  display: flex;
+  flex: 0 0 220px;
+  flex-direction: column;
+  padding: 20px 0;
+  color: #e5e7eb;
+  background: #0f172a;
+}
+.admin-shell__brand {
+  padding: 0 20px 20px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.admin-shell__subtitle {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 400;
+}
+.admin-shell__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.admin-shell__link {
+  padding: 10px 20px;
+  color: #cbd5e1;
+  font-size: 14px;
+  text-decoration: none;
+}
+.admin-shell__link:hover,
+.admin-shell__link.is-active {
+  color: #fff;
+  background: #1e293b;
+  text-decoration: none;
+}
+.admin-shell__footer {
+  margin-top: auto;
+  padding: 0 20px;
+}
+.admin-shell__email {
+  overflow-wrap: anywhere;
+  margin-bottom: 8px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+.admin-shell__home-link {
+  display: block;
+  margin-top: 10px;
+  color: #93c5fd;
+  font-size: 13px;
+}
+.admin-shell__main {
+  flex: 1;
+  min-width: 0;
+  padding: 24px;
+}
+.admin-shell__main .catalog-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+}
+.admin-shell__main .doctor-card {
+  min-width: 0;
+}
+.admin-shell__main .doctor-card h3,
+.admin-shell__main .doctor-card p {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .admin-shell { display: block; }
+  .admin-shell__sidebar {
+    min-height: auto;
+    padding: 14px 0;
+  }
+  .admin-shell__brand { padding-bottom: 12px; }
+  .admin-shell__nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .admin-shell__link { padding: 9px 12px; }
+  .admin-shell__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-top: 12px;
+    padding: 0 20px;
+  }
+  .admin-shell__email { flex: 1 1 100%; margin: 0; }
+  .admin-shell__footer .btn { width: auto !important; }
+  .admin-shell__home-link { margin-top: 0; }
+  .admin-shell__main { padding: 20px 16px; }
+}

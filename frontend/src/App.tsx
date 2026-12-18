@@ -5,7 +5,6 @@ import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import CatalogPage from './pages/CatalogPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
-import AdminPage from './pages/AdminPage'
 import ServicesPage from './pages/ServicesPage'
 import AdminServicesPage from './pages/AdminServicesPage'
 import DoctorSchedulePage from './pages/DoctorSchedulePage'
@@ -61,9 +60,6 @@ export default function App() {
           <Route path="/booking" element={<RequireAuth><BookingPage /></RequireAuth>} />
           <Route path="/change-password" element={<RequireAuth><ChangePasswordPage /></RequireAuth>} />
 
-          <Route path="/admin" element={<RequireAuth role="ADMIN"><AdminPage /></RequireAuth>} />
-          <Route path="/admin/services" element={<RequireAuth role="ADMIN"><AdminServicesPage /></RequireAuth>} />
-          <Route path="/admin/reviews" element={<RequireAuth role="ADMIN"><AdminReviewsPage /></RequireAuth>} />
           <Route path="/admin" element={<RequireAuth role="ADMIN"><AdminLayout /></RequireAuth>}>
             <Route index element={<AdminStatsPage />} />
             <Route path="users" element={<AdminUsersPage />} />

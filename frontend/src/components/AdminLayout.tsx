@@ -23,44 +23,37 @@ export default function AdminLayout() {
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg)' }}>
-      <aside style={{
-        width: 220, background: '#0f172a', color: '#e5e7eb',
-        display: 'flex', flexDirection: 'column', padding: '20px 0'
-      }}>
-        <div style={{ padding: '0 20px 20px', fontSize: 18, fontWeight: 700 }}>
+    <div className="admin-shell">
+      <aside className="admin-shell__sidebar">
+        <div className="admin-shell__brand">
           ✚ МедПортал
-          <div style={{ fontSize: 12, color: '#94a3b8', fontWeight: 400 }}>Админ-панель</div>
+          <div className="admin-shell__subtitle">Админ-панель</div>
         </div>
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <nav className="admin-shell__nav">
           {MENU.map(m => {
             const active = m.exact
               ? location.pathname === m.to
               : location.pathname.startsWith(m.to)
             return (
               <Link key={m.to} to={m.to}
-                    style={{
-                      padding: '10px 20px', color: active ? '#fff' : '#cbd5e1',
-                      background: active ? '#1e293b' : 'transparent',
-                      textDecoration: 'none', fontSize: 14
-                    }}>
+                    className={`admin-shell__link${active ? ' is-active' : ''}`}>
                 {m.label}
               </Link>
             )
           })}
         </nav>
-        <div style={{ marginTop: 'auto', padding: '0 20px' }}>
-          <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 8 }}>{user.email}</div>
+        <div className="admin-shell__footer">
+          <div className="admin-shell__email">{user.email}</div>
           <button className="btn btn-outline" onClick={onLogout}
                   style={{ width: '100%', borderColor: '#475569', color: '#e5e7eb' }}>
             Выйти
           </button>
-          <Link to="/" style={{ display: 'block', marginTop: 10, fontSize: 13, color: '#93c5fd' }}>
+          <Link to="/" className="admin-shell__home-link">
             ← На сайт
           </Link>
         </div>
       </aside>
-      <main style={{ flex: 1, padding: 24, overflowX: 'auto' }}>
+      <main className="admin-shell__main">
         <Outlet />
       </main>
     </div>
