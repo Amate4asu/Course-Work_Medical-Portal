@@ -29,6 +29,9 @@ public class Appointment {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean reminderSent = false;
+
     public Appointment() {}
 
     public Appointment(Doctor doctor, User user, LocalDateTime dateTime) {
@@ -49,4 +52,6 @@ public class Appointment {
     public void setStatus(AppointmentStatus status) { this.status = status; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public boolean isReminderSent() { return reminderSent; }
+    public void setReminderSent(boolean reminderSent) { this.reminderSent = reminderSent; }
 }

@@ -15,14 +15,20 @@ import java.util.List;
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final EmailService emailService;
 
-    public NotificationService(NotificationRepository notificationRepository) {
+    public NotificationService(NotificationRepository notificationRepository,
+                               EmailService emailService) {
         this.notificationRepository = notificationRepository;
+        this.emailService = emailService;
     }
 
     @Transactional
     public void notify(User user, NotificationType type, String title, String body) {
         notificationRepository.save(new Notification(user, type, title, body));
+        if (user.isActive() && user.getEmail() != null) {
+            emailService.send(user.getEmail(), title, body);
+        }
     }
 
     public List<NotificationDto> myNotifications() {
