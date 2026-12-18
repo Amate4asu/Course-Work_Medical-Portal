@@ -29,7 +29,7 @@ public class Appointment {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean reminderSent = false;
 
     public Appointment() {}
