@@ -188,34 +188,90 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            let m = { feCov:'N/A', beCov:'N/A', feTests:'N/A', beTests:'N/A', feLint:'N/A', beLint:'N/A', openPR:0, closedPR:0 };
-            try {
-              const s = JSON.parse(fs.readFileSync('./artifacts/frontend-coverage-json/coverage-summary.json','utf8'));
-              m.feCov = `Lines: ${s.total.lines.pct}%`;
-            } catch(e){}
-            try {
-              const x = fs.readFileSync('./artifacts/frontend-test-report/test-report.xml','utf8');
-              const t = x.match(/tests="(\d+)"/); const f = x.match(/failures="(\d+)"/);
-              m.feTests = `${t?t[1]:0} total, ${f?f[1]:0} failed`;
-            } catch(e){}
-            try {
-              const x = fs.readFileSync('./artifacts/jacoco-report/jacoco.xml','utf8');
-              const lm = x.match(/<counter type="LINE" missed="(\d+)" covered="(\d+)"\/>/g);
-              if(lm){ const last=lm[lm.length-1]; const miss=+last.match(/missed="(\d+)"/)[1]; const cov=+last.match(/covered="(\d+)"/)[1]; m.beCov=`Lines: ${(cov/(miss+cov)*100).toFixed(2)}%`; }
-            } catch(e){}
-            try {
-              const l = fs.readFileSync('./artifacts/maven-log/maven-output.log','utf8');
-              const tm = l.match(/Tests run: (\d+), Failures: (\d+), Errors: (\d+), Skipped: (\d+)/);
-              if(tm) m.beTests = `${tm[1]} total, ${tm[2]} failed`;
-            } catch(e){}
-            try {
-              const e = JSON.parse(fs.readFileSync('./artifacts/eslint-report/eslint-report.json','utf8'));
-              let err=0; e.forEach(f=>err+=f.errorCount); m.feLint=`${err} errors`;
-            } catch(e){}
-            try {
-              const c = fs.readFileSync('./artifacts/checkstyle-report/checkstyle-result.xml','utf8');
-              const em = c.match(/<error /g); m.beLint = em ? `${em.length} errors` : '0 errors';
-            } catch(e){}
+            const path = require('path');
+            const warnings = [];
+            const listFiles = (dir = './artifacts') => {
+              if (!fs.existsSync(dir)) return [];
+              return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+                const fullPath = path.join(dir, entry.name);
+                return entry.isDirectory() ? listFiles(fullPath) : [fullPath];
+              });
+            };
+            const artifactFiles = listFiles();
+            const findFiles = name => artifactFiles.filter(file => path.basename(file) === name);
+            const readArtifact = name => {
+              const files = findFiles(name);
+              if (files.length === 0) {
+                warnings.push(`Artifact file not found: ${name}`);
+                return null;
+              }
+              return fs.readFileSync(files[0], 'utf8');
+            };
+            const countMatches = (text, pattern) => (text.match(pattern) || []).length;
+            const getAttribute = (tag, name) => {
+              const match = tag.match(new RegExp(`\\b${name}="(\\d+)"`));
+              return match ? Number(match[1]) : 0;
+            };
+            const parseJUnitSuites = xml => {
+              const suites = xml.match(/<testsuite\b[^>]*>/g) || [];
+              const roots = suites.length ? suites : (xml.match(/<testsuites\b[^>]*>/g) || []);
+              return roots.reduce((totals, tag) => ({
+                tests: totals.tests + getAttribute(tag, 'tests'),
+                failed: totals.failed + getAttribute(tag, 'failures') + getAttribute(tag, 'errors'),
+              }), { tests: 0, failed: 0 });
+            };
+            const formatTests = totals => `${totals.tests} total, ${totals.failed} failed`;
+            let m = { feCov:'N/A', beCov:'N/A', feTests:'N/A', beTests:'N/A', e2eTests:'N/A', feLint:'N/A', beLint:'N/A', openPR:0, closedPR:0 };
+
+            const frontendCoverage = readArtifact('coverage-summary.json');
+            if (frontendCoverage) {
+              const summary = JSON.parse(frontendCoverage);
+              m.feCov = `Lines: ${summary.total.lines.pct}%`;
+            }
+
+            const frontendReport = readArtifact('test-report.xml');
+            if (frontendReport) {
+              const total = countMatches(frontendReport, /<testCase\b/g);
+              const failed = countMatches(frontendReport, /<(?:failure|error)\b/g);
+              m.feTests = formatTests({ tests: total, failed });
+            }
+
+            const backendCoverage = readArtifact('jacoco.xml');
+            if (backendCoverage) {
+              const lineCounters = [...backendCoverage.matchAll(/<counter\b(?=[^>]*\btype="LINE")[^>]*>/g)];
+              const projectCounter = lineCounters[lineCounters.length - 1];
+              if (projectCounter) {
+                const missed = getAttribute(projectCounter[0], 'missed');
+                const covered = getAttribute(projectCounter[0], 'covered');
+                const total = missed + covered;
+                if (total > 0) m.beCov = `Lines: ${(covered / total * 100).toFixed(2)}%`;
+              }
+            }
+
+            const backendReports = artifactFiles
+              .filter(file => path.basename(file).startsWith('TEST-') && file.endsWith('.xml'));
+            if (backendReports.length > 0) {
+              const totals = backendReports.reduce((sum, file) => {
+                const result = parseJUnitSuites(fs.readFileSync(file, 'utf8'));
+                return { tests: sum.tests + result.tests, failed: sum.failed + result.failed };
+              }, { tests: 0, failed: 0 });
+              m.beTests = formatTests(totals);
+            } else {
+              warnings.push('Backend Surefire XML reports not found');
+            }
+
+            const e2eReport = readArtifact('junit.xml');
+            if (e2eReport) m.e2eTests = formatTests(parseJUnitSuites(e2eReport));
+
+            const eslintReport = readArtifact('eslint-report.json');
+            if (eslintReport) {
+              const files = JSON.parse(eslintReport);
+              const errors = files.reduce((total, file) => total + file.errorCount, 0);
+              m.feLint = `${errors} errors`;
+            }
+
+            const checkstyleReport = readArtifact('checkstyle-result.xml');
+            if (checkstyleReport) m.beLint = `${countMatches(checkstyleReport, /<error\b/g)} errors`;
             const { data: prs } = await github.rest.pulls.list({ owner: context.repo.owner, repo: context.repo.repo, state:'all', per_page:100 });
             m.openPR = prs.filter(p=>p.state==='open').length;
             m.closedPR = prs.filter(p=>p.state==='closed').length;
@@ -228,6 +284,7 @@ jobs:
             | **Покрытие кода (Backend)** | ${m.beCov} | JaCoCo |
             | **Тесты (Frontend)** | ${m.feTests} | Vitest |
             | **Тесты (Backend)** | ${m.beTests} | JUnit 5 |
+            | **Тесты (E2E)** | ${m.e2eTests} | Playwright |
             | **Ошибки линтера (Frontend)** | ${m.feLint} | ESLint |
             | **Ошибки линтера (Backend)** | ${m.beLint} | Checkstyle |
             | **Открытые PR** | ${m.openPR} | GitHub API |
@@ -236,3 +293,6 @@ jobs:
             *Отчёты E2E (Playwright) доступны в артефактах: \'playwright-report\'*.
             `;
             await core.summary.addRaw(table).write();
+            if (warnings.length > 0) {
+              await core.summary.addRaw(`\n\n> ⚠️ Не удалось прочитать некоторые отчёты: ${warnings.join(', ')}\n`).write();
+            }
