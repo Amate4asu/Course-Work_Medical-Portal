@@ -20,6 +20,7 @@ import com.task.med.service.DoctorService;
 import com.task.med.service.ReviewService;
 import com.task.med.service.ServiceCatalogService;
 import com.task.med.service.AdminService;
+import com.task.med.service.ReportPdfService;
 
 import jakarta.validation.Valid;
 
@@ -27,6 +28,11 @@ import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -38,17 +44,20 @@ public class AdminController {
     private final ServiceCatalogService serviceCatalogService;
     private final ReviewService reviewService;
     private final AdminService adminService;
+    private final ReportPdfService reportPdfService;
 
     public AdminController(AuthService authService,
                            DoctorService doctorService,
                            ServiceCatalogService serviceCatalogService,
                            ReviewService reviewService,
-                           AdminService adminService) {
+                           AdminService adminService,
+                           ReportPdfService reportPdfService) {
         this.authService = authService;
         this.doctorService = doctorService;
         this.serviceCatalogService = serviceCatalogService;
         this.reviewService = reviewService;
         this.adminService = adminService;
+        this.reportPdfService = reportPdfService;
     }
 
     @PostMapping("/admins")
@@ -152,5 +161,21 @@ public class AdminController {
     @GetMapping("/stats")
     public AdminStatsDto stats() {
         return adminService.stats();
+    }
+
+    @GetMapping(value = "/reports/summary.pdf", produces = "application/pdf")
+    public ResponseEntity<byte[]> downloadReport() {
+        AdminStatsDto stats = adminService.stats();
+        List<AdminAppointmentDto> appointments = adminService.appointments(null, null, null);
+        byte[] pdf = reportPdfService.buildReport(stats, appointments);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PDF);
+        headers.setContentDisposition(
+                ContentDisposition.attachment()
+                        .filename("medportal-report.pdf")
+                        .build()
+        );
+        return new ResponseEntity<>(pdf, headers, HttpStatus.OK);
     }
 }
