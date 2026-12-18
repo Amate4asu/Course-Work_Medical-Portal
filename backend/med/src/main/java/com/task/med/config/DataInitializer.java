@@ -1,14 +1,14 @@
 package com.task.med.config;
 
-import com.task.med.entity.Doctor;
-import com.task.med.entity.Role;
-import com.task.med.entity.User;
-import com.task.med.entity.Category;
-import com.task.med.entity.Service;
-import com.task.med.repository.DoctorRepository;
-import com.task.med.repository.UserRepository;
-import com.task.med.repository.CategoryRepository;
-import com.task.med.repository.ServiceRepository;
+import com.task.med.entity.doctor.Doctor;
+import com.task.med.entity.user.Role;
+import com.task.med.entity.user.User;
+import com.task.med.entity.catalog.Category;
+import com.task.med.entity.catalog.Service;
+import com.task.med.repository.doctor.DoctorRepository;
+import com.task.med.repository.user.UserRepository;
+import com.task.med.repository.catalog.CategoryRepository;
+import com.task.med.repository.catalog.ServiceRepository;
 
 import java.math.BigDecimal;
 

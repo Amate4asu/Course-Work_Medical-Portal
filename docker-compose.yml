@@ -27,7 +27,6 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/med
       SPRING_DATASOURCE_USERNAME: med
       SPRING_DATASOURCE_PASSWORD: med
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
       APP_JWT_SECRET: change-me-to-a-long-random-string-at-least-32-bytes
     ports:
       - "8080:8080"

@@ -6,9 +6,11 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5435/medportal}
     username: ${SPRING_DATASOURCE_USERNAME:medportal}
     password: ${SPRING_DATASOURCE_PASSWORD:medportal}
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     open-in-view: false
     properties:
       hibernate:
