@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import api from '../api/client'
+import api, { getApiErrorMessage } from '../api/client'
 import Header from '../components/Header'
-import type { PatientAppointment, PatientMedicalRecord } from '../types'
+import type { PatientAppointment, PatientMedicalRecord, Review } from '../types'
 
 const STATUS_LABEL: Record<string, string> = {
   PENDING: 'Ожидает подтверждения',
@@ -15,21 +15,46 @@ export default function PatientCabinetPage() {
   const [tab, setTab] = useState<'appointments' | 'records'>('appointments')
   const [appointments, setAppointments] = useState<PatientAppointment[]>([])
   const [records, setRecords] = useState<PatientMedicalRecord[]>([])
+  const [myReviews, setMyReviews] = useState<Review[]>([])
   const [error, setError] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
 
-  const loadAppointments = () => {
+  const [reviewFor, setReviewFor] = useState<number | null>(null)
+  const [rating, setRating] = useState(5)
+  const [text, setText] = useState('')
+  const [reviewErr, setReviewErr] = useState<string | null>(null)
+
+  const loadAppointments = useCallback(() => {
     api.get<PatientAppointment[]>('/patient/appointments')
       .then(r => setAppointments(r.data))
       .catch(() => setError('Не удалось загрузить записи'))
-  }
-  const loadRecords = () => {
+  }, [])
+  const loadRecords = useCallback(() => {
     api.get<PatientMedicalRecord[]>('/patient/medical-records')
       .then(r => setRecords(r.data))
       .catch(() => setError('Не удалось загрузить медкарту'))
-  }
+  }, [])
+  const loadMyReviews = useCallback(() => {
+    api.get<Review[]>('/patient/reviews')
+      .then(r => setMyReviews(r.data))
+      .catch(() => {})
+  }, [])
 
-  useEffect(() => { loadAppointments(); loadRecords() }, [])
+  useEffect(() => {
+    const refresh = () => {
+      loadAppointments()
+      loadRecords()
+      loadMyReviews()
+    }
+
+    refresh()
+    const intervalId = window.setInterval(refresh, 30000)
+    window.addEventListener('focus', refresh)
+    return () => {
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [loadAppointments, loadRecords, loadMyReviews])
 
   const cancel = async (id: number) => {
     setError(null); setMsg(null)
@@ -37,8 +62,31 @@ export default function PatientCabinetPage() {
       await api.post(`/patient/appointments/${id}/cancel`)
       setMsg('Запись отменена')
       loadAppointments()
-    } catch (e: any) {
-      setError(e.response?.data?.error || 'Ошибка отмены')
+    } catch (e: unknown) {
+      setError(getApiErrorMessage(e, 'Ошибка отмены'))
+    }
+  }
+
+  const openReview = (id: number) => {
+    setReviewFor(id)
+    setRating(5)
+    setText('')
+    setReviewErr(null)
+  }
+
+  const submitReview = async () => {
+    if (!reviewFor) return
+    setReviewErr(null)
+    try {
+      await api.post('/reviews', { appointmentId: reviewFor, rating, text })
+      setReviewFor(null)
+      setRating(5)
+      setText('')
+      setMsg('Отзыв отправлен')
+      loadAppointments()
+      loadMyReviews()
+    } catch (e: unknown) {
+      setReviewErr(getApiErrorMessage(e, 'Ошибка'))
     }
   }
 
@@ -51,9 +99,17 @@ export default function PatientCabinetPage() {
 
         <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
           <button className={`btn ${tab === 'appointments' ? '' : 'btn-outline'}`}
-                  onClick={() => setTab('appointments')}>Мои записи</button>
+                  onClick={() => {
+                    setTab('appointments')
+                    loadAppointments()
+                    loadMyReviews()
+                  }}>Мои записи</button>
           <button className={`btn ${tab === 'records' ? '' : 'btn-outline'}`}
-                  onClick={() => setTab('records')}>Моя медкарта</button>
+                  onClick={() => {
+                    setTab('records')
+                    loadRecords()
+                    loadMyReviews()
+                  }}>Моя медкарта</button>
         </div>
 
         {msg && <p className="alert-success">{msg}</p>}
@@ -70,9 +126,14 @@ export default function PatientCabinetPage() {
                 <p><b>Врач:</b> {a.doctorName}</p>
                 <p><b>Специальность:</b> {a.doctorSpecialization}</p>
                 {a.doctorCabinet && <p><b>Кабинет:</b> {a.doctorCabinet}</p>}
-                {(a.status === 'PENDING' || a.status === 'CONFIRMED') && (
-                  <button className="btn btn-danger" onClick={() => cancel(a.id)}>Отменить</button>
-                )}
+                <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                  {(a.status === 'PENDING' || a.status === 'CONFIRMED') && (
+                    <button className="btn btn-danger" onClick={() => cancel(a.id)}>Отменить</button>
+                  )}
+                  {a.status === 'COMPLETED' && !myReviews.some(r => r.appointmentId === a.id) && (
+                    <button className="btn" onClick={() => openReview(a.id)}>Оставить отзыв</button>
+                  )}
+                </div>
               </div>
             ))}
             {appointments.length === 0 && <p style={{ color: 'var(--muted)' }}>Записей нет</p>}
@@ -88,9 +149,38 @@ export default function PatientCabinetPage() {
                 <p><b>Диагноз:</b> {r.diagnosis}</p>
                 {r.prescription && <p><b>Назначения:</b> {r.prescription}</p>}
                 {r.recommendations && <p><b>Рекомендации:</b> {r.recommendations}</p>}
+                {!myReviews.some(review => review.appointmentId === r.appointmentId) && (
+                  <button className="btn" onClick={() => openReview(r.appointmentId)}>
+                    Оставить отзыв
+                  </button>
+                )}
               </div>
             ))}
             {records.length === 0 && <p style={{ color: 'var(--muted)' }}>Медкарта пуста</p>}
+          </div>
+        )}
+
+        {reviewFor && (
+          <div className="modal-overlay" onClick={() => setReviewFor(null)}>
+            <div className="modal" style={{ minWidth: 380 }} onClick={e => e.stopPropagation()}>
+              <h3>Отзыв о приёме</h3>
+              <div className="field">
+                <label>Оценка</label>
+                <select value={rating} onChange={e => setRating(Number(e.target.value))}
+                        style={{ width: '100%', padding: 10 }}>
+                  {[5, 4, 3, 2, 1].map(v => <option key={v} value={v}>{v} ★</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label>Текст отзыва</label>
+                <textarea rows={4} value={text} onChange={e => setText(e.target.value)} />
+              </div>
+              {reviewErr && <p className="error">{reviewErr}</p>}
+              <div className="modal-actions">
+                <button className="btn" onClick={submitReview}>Отправить</button>
+                <button className="btn btn-outline" onClick={() => setReviewFor(null)}>Отмена</button>
+              </div>
+            </div>
           </div>
         )}
       </div>

@@ -53,8 +53,8 @@ public class DoctorCabinetService {
         }
         a.setStatus(AppointmentStatus.CONFIRMED);
         notificationService.notify(a.getUser(), NotificationType.APPOINTMENT_CONFIRMED,
-        "Приём подтверждён",
-        "Ваш приём " + a.getDateTime() + " подтверждён врачом.");
+            "Приём подтверждён",
+            "Ваш приём " + a.getDateTime() + " подтверждён врачом.");
         return toDto(appointmentRepository.save(a));
     }
 
@@ -66,8 +66,8 @@ public class DoctorCabinetService {
         }
         a.setStatus(AppointmentStatus.CANCELLED);
         notificationService.notify(a.getUser(), NotificationType.APPOINTMENT_CANCELLED,
-        "Приём отменён",
-        "Приём " + a.getDateTime() + " отменён врачом.");
+            "Приём отменён",
+            "Приём " + a.getDateTime() + " отменён врачом.");
         return toDto(appointmentRepository.save(a));
     }
 
@@ -92,6 +92,10 @@ public class DoctorCabinetService {
 
         a.setStatus(AppointmentStatus.COMPLETED);
         appointmentRepository.save(a);
+
+        notificationService.notify(a.getUser(), NotificationType.MEDICAL_RECORD_ADDED,
+            "Медкарта заполнена",
+            "По приёму " + a.getDateTime() + " добавлена запись в медкарту.");
 
         return toRecordDto(record, a);
     }

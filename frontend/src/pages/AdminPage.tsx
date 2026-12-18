@@ -55,7 +55,10 @@ export default function AdminPage() {
       <div className="container">
         <h2>Админ-панель</h2>
 
-        <p><Link to="/admin/services">Управление услугами →</Link></p>
+        <p>
+          <Link to="/admin/services">Управление услугами →</Link> |{' '}
+          <Link to="/admin/reviews">Модерация отзывов →</Link>
+        </p>
 
         <div className="form-card" style={{ maxWidth: 560, margin: '20px 0' }}>
           <h3>Создать врача</h3>
