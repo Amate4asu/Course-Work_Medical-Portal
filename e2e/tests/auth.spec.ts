@@ -8,7 +8,7 @@ async function loginAs(page: Page, email: string, password: string) {
   await page.getByPlaceholder('Email').fill(email);
   await page.getByPlaceholder('Пароль').fill(password);
   await page.getByRole('button', { name: 'Войти' }).click();
-  await page.waitForURL('**/');
+  await expect(page).toHaveURL(/\/(admin|doctor|patient|change-password)$/);
 }
 
 test.describe('Auth', () => {
@@ -18,11 +18,9 @@ test.describe('Auth', () => {
     const user = JSON.parse((await page.evaluate(() => localStorage.getItem('user')))!);
     expect(user.role).toBe('ADMIN');
 
-    await page.getByRole('link', { name: 'Админ-панель' }).click();
     await expect(page).toHaveURL(/\/admin$/);
-    await expect(page.getByRole('heading', { name: 'Админ-панель' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Создать врача' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Создать администратора' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Статистика' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Врачи' })).toBeVisible();
   });
 
   test('врач входит, но не видит ссылку админки и не может открыть /admin', async ({ page }) => {
@@ -33,7 +31,7 @@ test.describe('Auth', () => {
     await expect(page.getByRole('link', { name: 'Админ-панель' })).toHaveCount(0);
 
     await page.goto('/admin');
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/doctor$/);
   });
 
   test('неверный пароль показывает ошибку', async ({ page }) => {
@@ -59,7 +57,7 @@ test.describe('Auth', () => {
     await page.getByPlaceholder('Пароль').fill('patient12345');
     await page.getByRole('button', { name: 'Зарегистрироваться' }).click();
 
-    await page.waitForURL('**/');
+    await expect(page).toHaveURL(/\/patient$/);
     const token = await page.evaluate(() => localStorage.getItem('token'));
     expect(token).toBeTruthy();
 
@@ -67,14 +65,13 @@ test.describe('Auth', () => {
     expect(user.role).toBe('PATIENT');
     expect(user.email).toBe(email);
 
-    await page.getByRole('link', { name: 'Личный кабинет' }).click();
-    await expect(page).toHaveURL(/\/account$/);
+    await expect(page).toHaveURL(/\/patient$/);
   });
 
   test('логаут чистит localStorage', async ({ page }) => {
     await loginAs(page, ADMIN.email, ADMIN.password);
     await page.getByRole('button', { name: 'Выйти' }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/login$/);
     const token = await page.evaluate(() => localStorage.getItem('token'));
     expect(token).toBeNull();
   });

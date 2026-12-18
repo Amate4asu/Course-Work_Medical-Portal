@@ -1,0 +1,11 @@
+services:
+  db:
+    container_name: med-e2e-db
+
+  backend:
+    container_name: med-e2e-backend
+    environment:
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:15173
+
+  frontend:
+    container_name: med-e2e-frontend
