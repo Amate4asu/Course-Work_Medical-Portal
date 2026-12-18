@@ -5,12 +5,35 @@ import type { AdminStats } from '../types'
 export default function AdminStatsPage() {
   const [stats, setStats] = useState<AdminStats | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [downloading, setDownloading] = useState(false)
 
   useEffect(() => {
     api.get<AdminStats>('/admin/stats')
       .then(r => setStats(r.data))
       .catch(() => setError('Не удалось загрузить статистику'))
   }, [])
+
+  const downloadReport = async () => {
+    setDownloading(true)
+    try {
+      const res = await api.get('/admin/reports/summary.pdf', {
+        responseType: 'blob'
+      })
+      const blob = new Blob([res.data], { type: 'application/pdf' })
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'medportal-report.pdf'
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      window.URL.revokeObjectURL(url)
+    } catch {
+      setError('Не удалось скачать отчёт')
+    } finally {
+      setDownloading(false)
+    }
+  }
 
   if (error) return <p className="error">{error}</p>
   if (!stats) return <p>Загрузка...</p>
@@ -24,7 +47,13 @@ export default function AdminStatsPage() {
 
   return (
     <div>
-      <h2>Статистика</h2>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+        <h2 style={{ margin: 0 }}>Статистика</h2>
+        <button className="btn" onClick={downloadReport} disabled={downloading}>
+          {downloading ? 'Формирование...' : 'Скачать PDF-отчёт'}
+        </button>
+      </div>
+
       <div className="catalog-grid">
         {card('Пользователей', stats.totalUsers)}
         {card('Врачей', stats.totalDoctors)}
