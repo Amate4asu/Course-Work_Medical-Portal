@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import api from '../api/client'
+import api, { getApiErrorMessage } from '../api/client'
 import Header from '../components/Header'
 import type { PatientAppointment, PatientMedicalRecord, Review } from '../types'
 
@@ -24,27 +24,37 @@ export default function PatientCabinetPage() {
   const [text, setText] = useState('')
   const [reviewErr, setReviewErr] = useState<string | null>(null)
 
-  const loadAppointments = () => {
+  const loadAppointments = useCallback(() => {
     api.get<PatientAppointment[]>('/patient/appointments')
       .then(r => setAppointments(r.data))
       .catch(() => setError('Не удалось загрузить записи'))
-  }
-  const loadRecords = () => {
+  }, [])
+  const loadRecords = useCallback(() => {
     api.get<PatientMedicalRecord[]>('/patient/medical-records')
       .then(r => setRecords(r.data))
       .catch(() => setError('Не удалось загрузить медкарту'))
-  }
-  const loadMyReviews = () => {
+  }, [])
+  const loadMyReviews = useCallback(() => {
     api.get<Review[]>('/patient/reviews')
       .then(r => setMyReviews(r.data))
       .catch(() => {})
-  }
+  }, [])
 
   useEffect(() => {
-    loadAppointments()
-    loadRecords()
-    loadMyReviews()
-  }, [])
+    const refresh = () => {
+      loadAppointments()
+      loadRecords()
+      loadMyReviews()
+    }
+
+    refresh()
+    const intervalId = window.setInterval(refresh, 30000)
+    window.addEventListener('focus', refresh)
+    return () => {
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [loadAppointments, loadRecords, loadMyReviews])
 
   const cancel = async (id: number) => {
     setError(null); setMsg(null)
@@ -52,8 +62,8 @@ export default function PatientCabinetPage() {
       await api.post(`/patient/appointments/${id}/cancel`)
       setMsg('Запись отменена')
       loadAppointments()
-    } catch (e: any) {
-      setError(e.response?.data?.error || 'Ошибка отмены')
+    } catch (e: unknown) {
+      setError(getApiErrorMessage(e, 'Ошибка отмены'))
     }
   }
 
@@ -75,8 +85,8 @@ export default function PatientCabinetPage() {
       setMsg('Отзыв отправлен')
       loadAppointments()
       loadMyReviews()
-    } catch (e: any) {
-      setReviewErr(e.response?.data?.error || 'Ошибка')
+    } catch (e: unknown) {
+      setReviewErr(getApiErrorMessage(e, 'Ошибка'))
     }
   }
 
@@ -89,9 +99,17 @@ export default function PatientCabinetPage() {
 
         <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
           <button className={`btn ${tab === 'appointments' ? '' : 'btn-outline'}`}
-                  onClick={() => setTab('appointments')}>Мои записи</button>
+                  onClick={() => {
+                    setTab('appointments')
+                    loadAppointments()
+                    loadMyReviews()
+                  }}>Мои записи</button>
           <button className={`btn ${tab === 'records' ? '' : 'btn-outline'}`}
-                  onClick={() => setTab('records')}>Моя медкарта</button>
+                  onClick={() => {
+                    setTab('records')
+                    loadRecords()
+                    loadMyReviews()
+                  }}>Моя медкарта</button>
         </div>
 
         {msg && <p className="alert-success">{msg}</p>}
@@ -131,6 +149,11 @@ export default function PatientCabinetPage() {
                 <p><b>Диагноз:</b> {r.diagnosis}</p>
                 {r.prescription && <p><b>Назначения:</b> {r.prescription}</p>}
                 {r.recommendations && <p><b>Рекомендации:</b> {r.recommendations}</p>}
+                {!myReviews.some(review => review.appointmentId === r.appointmentId) && (
+                  <button className="btn" onClick={() => openReview(r.appointmentId)}>
+                    Оставить отзыв
+                  </button>
+                )}
               </div>
             ))}
             {records.length === 0 && <p style={{ color: 'var(--muted)' }}>Медкарта пуста</p>}
