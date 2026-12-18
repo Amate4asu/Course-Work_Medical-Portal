@@ -4,7 +4,8 @@ test.describe('Smoke', () => {
   test('главная открывается, есть навигация', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('link', { name: 'МедПортал' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Каталог врачей' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Врачи' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Услуги' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Войти' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Регистрация' })).toBeVisible();
   });
@@ -25,7 +26,7 @@ test.describe('Smoke', () => {
   });
 
   test('каталог открывается без авторизации и показывает врача из сида', async ({ page }) => {
-    await page.goto('/catalog');
+    await page.goto('/doctors');
     await expect(page.getByRole('heading', { name: 'Каталог врачей' })).toBeVisible();
     await expect(page.locator('.doctor-card').first()).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole('heading', { name: 'Петров Иван Иванович' })).toBeVisible();

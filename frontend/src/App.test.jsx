@@ -1,9 +1,18 @@
-import { describe, it, expect } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { AuthProvider } from './auth/AuthContext';
+import { createElement } from 'react';
+import App from './App';
 
-describe('Sanity check', () => {
-  it('должен складывать числа', () => {
-    expect(1 + 1).toBe(2);
+describe('App', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('renders the public home page and navigation', () => {
+    render(createElement(App));
+
+    expect(screen.getByRole('heading', { name: 'Портал медицинского учреждения' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'МедПортал' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Регистрация' })).toBeTruthy();
   });
 });

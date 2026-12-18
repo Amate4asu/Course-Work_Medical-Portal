@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: med
       POSTGRES_PASSWORD: med
     ports:
-      - "5435:5432"
+      - "${DB_HOST_PORT:-5435}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -29,7 +29,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: med
       APP_JWT_SECRET: change-me-to-a-long-random-string-at-least-32-bytes
     ports:
-      - "8080:8080"
+      - "${BACKEND_HOST_PORT:-8080}:8080"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/api/categories"]
       interval: 5s
@@ -45,7 +45,7 @@ services:
       backend:
         condition: service_healthy
     ports:
-      - "5173:80"
+      - "${FRONTEND_HOST_PORT:-5173}:80"
 
 volumes:
   pgdata:

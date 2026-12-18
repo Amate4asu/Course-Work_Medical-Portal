@@ -7,6 +7,11 @@ target/
 # Node
 node_modules/
 dist/
+/frontend/coverage/
+/frontend/test-report.xml
+/frontend/eslint-report.json
+/e2e/playwright-report/
+/e2e/test-results/
 
 # IDE
 .idea/
