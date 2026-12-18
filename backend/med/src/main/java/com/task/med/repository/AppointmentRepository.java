@@ -15,4 +15,5 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     List<Appointment> findByDoctorIdOrderByDateTimeAsc(Long doctorId);
     List<Appointment> findByDoctorIdAndDateTimeBetweenOrderByDateTimeAsc(
             Long doctorId, LocalDateTime from, LocalDateTime to);
+    List<Appointment> findByDateTimeBetweenOrderByDateTimeAsc(LocalDateTime from, LocalDateTime to);
 }

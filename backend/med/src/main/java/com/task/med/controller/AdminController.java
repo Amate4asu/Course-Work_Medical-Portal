@@ -1,5 +1,8 @@
 package com.task.med.controller;
 
+import com.task.med.dto.AdminAppointmentDto;
+import com.task.med.dto.AdminStatsDto;
+import com.task.med.dto.AdminUserDto;
 import com.task.med.dto.AssignServicesRequest;
 import com.task.med.dto.AuthResponse;
 import com.task.med.dto.CategoryDto;
@@ -16,11 +19,14 @@ import com.task.med.service.AuthService;
 import com.task.med.service.DoctorService;
 import com.task.med.service.ReviewService;
 import com.task.med.service.ServiceCatalogService;
+import com.task.med.service.AdminService;
 
 import jakarta.validation.Valid;
 
+import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -31,15 +37,18 @@ public class AdminController {
     private final DoctorService doctorService;
     private final ServiceCatalogService serviceCatalogService;
     private final ReviewService reviewService;
+    private final AdminService adminService;
 
     public AdminController(AuthService authService,
                            DoctorService doctorService,
                            ServiceCatalogService serviceCatalogService,
-                           ReviewService reviewService) {
+                           ReviewService reviewService,
+                           AdminService adminService) {
         this.authService = authService;
         this.doctorService = doctorService;
         this.serviceCatalogService = serviceCatalogService;
         this.reviewService = reviewService;
+        this.adminService = adminService;
     }
 
     @PostMapping("/admins")
@@ -108,5 +117,40 @@ public class AdminController {
     @DeleteMapping("/reviews/{id}")
     public void deleteReview(@PathVariable Long id) {
         reviewService.delete(id);
+    }
+
+    @GetMapping("/users")
+    public List<AdminUserDto> users(@RequestParam(required = false) String role) {
+        return adminService.users(role);
+    }
+
+    @PutMapping("/users/{id}/block")
+    public AdminUserDto block(@PathVariable Long id) {
+        return adminService.setActive(id, false);
+    }
+
+    @PutMapping("/users/{id}/unblock")
+    public AdminUserDto unblock(@PathVariable Long id) {
+        return adminService.setActive(id, true);
+    }
+
+    @GetMapping("/appointments")
+    public List<AdminAppointmentDto> appointments(
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String status) {
+        return adminService.appointments(from, to, status);
+    }
+
+    @PostMapping("/appointments/{id}/cancel")
+    public AdminAppointmentDto cancelAppointment(@PathVariable Long id) {
+        return adminService.cancelAppointment(id);
+    }
+
+    @GetMapping("/stats")
+    public AdminStatsDto stats() {
+        return adminService.stats();
     }
 }
