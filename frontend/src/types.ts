@@ -143,3 +143,39 @@ export interface DoctorRating {
   average: number
   count: number
 }
+
+export interface AdminUser {
+  id: number
+  email: string
+  firstName: string
+  lastName: string
+  phone?: string | null
+  role: Role
+  active: boolean
+  mustChangePassword: boolean
+  createdAt: string
+}
+
+export interface AdminAppointment {
+  id: number
+  patientName: string
+  patientEmail: string
+  doctorName: string
+  dateTime: string
+  status: 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
+  createdAt: string
+}
+
+export interface AdminStats {
+  totalUsers: number
+  totalDoctors: number
+  totalPatients: number
+  totalAppointments: number
+  appointmentsToday: number
+  appointmentsPending: number
+  appointmentsCompleted: number
+  appointmentsCancelled: number
+  totalReviews: number
+  averageRating: number
+  topDoctors: { doctorId: number; doctorName: string; averageRating: number; reviewsCount: number }[]
+}

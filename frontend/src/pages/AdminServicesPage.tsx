@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import api from '../api/client'
-import Header from '../components/Header'
 import ConfirmModal from '../components/ConfirmModal'
 import { PlusIcon, EditIcon, TrashIcon } from '../components/icons'
 import type { Category, Service } from '../types'
@@ -90,8 +89,7 @@ export default function AdminServicesPage() {
 
   return (
     <>
-      <Header />
-      <div className="container">
+      <>
         <h2>Услуги (админ)</h2>
         {error && <p className="error">{error}</p>}
 
@@ -165,7 +163,7 @@ export default function AdminServicesPage() {
             loading={deleting}
           />
         )}
-      </div>
+      </>
     </>
   )
 }

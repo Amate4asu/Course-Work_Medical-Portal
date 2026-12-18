@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import api from '../api/client'
-import Header from '../components/Header'
 import type { Review } from '../types'
 
 export default function AdminReviewsPage() {
@@ -26,8 +25,7 @@ export default function AdminReviewsPage() {
 
   return (
     <>
-      <Header />
-      <div className="container">
+      <>
         <h2>Модерация отзывов</h2>
         {error && <p className="error">{error}</p>}
         <div className="catalog-grid">
@@ -48,7 +46,7 @@ export default function AdminReviewsPage() {
           ))}
           {items.length === 0 && <p style={{ color: 'var(--muted)' }}>Отзывов нет</p>}
         </div>
-      </div>
+      </>
     </>
   )
 }
