@@ -15,6 +15,11 @@ import DoctorAppointmentPage from './pages/DoctorAppointmentPage'
 import PatientCabinetPage from './pages/PatientCabinetPage'
 import NotificationsPage from './pages/NotificationsPage'
 import AdminReviewsPage from './pages/AdminReviewsPage'
+import AdminLayout from './components/AdminLayout'
+import AdminStatsPage from './pages/AdminStatsPage'
+import AdminUsersPage from './pages/AdminUsersPage'
+import AdminDoctorsPage from './pages/AdminDoctorsPage'
+import AdminAppointmentsPage from './pages/AdminAppointmentsPage'
 import type { ReactNode } from 'react'
 
 function RequireAuth({ children, role }: { children: ReactNode; role?: string }) {
@@ -59,6 +64,14 @@ export default function App() {
           <Route path="/admin" element={<RequireAuth role="ADMIN"><AdminPage /></RequireAuth>} />
           <Route path="/admin/services" element={<RequireAuth role="ADMIN"><AdminServicesPage /></RequireAuth>} />
           <Route path="/admin/reviews" element={<RequireAuth role="ADMIN"><AdminReviewsPage /></RequireAuth>} />
+          <Route path="/admin" element={<RequireAuth role="ADMIN"><AdminLayout /></RequireAuth>}>
+            <Route index element={<AdminStatsPage />} />
+            <Route path="users" element={<AdminUsersPage />} />
+            <Route path="doctors" element={<AdminDoctorsPage />} />
+            <Route path="services" element={<AdminServicesPage />} />
+            <Route path="appointments" element={<AdminAppointmentsPage />} />
+            <Route path="reviews" element={<AdminReviewsPage />} />
+          </Route>
         </Routes>
       </BrowserRouter>
     </AuthProvider>
